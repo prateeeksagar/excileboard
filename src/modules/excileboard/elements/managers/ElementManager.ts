@@ -1,6 +1,7 @@
 import type { RootStore } from "@/store/RootStore";
 import { makeAutoObservable } from "mobx";
 import type { BaseElementManager } from "./BaseElementManager";
+import { ElementFactoryManager } from "./ElementFactoryManager";
 
 export class ElementManager {
   // id → model. A Map gives O(1) lookup/removal AND preserves insertion order,
@@ -43,4 +44,25 @@ export class ElementManager {
 //   toJSON() {
 //     return this.all.map((el) => el.toJSON());
 //   }
+
+//   loadFromJSON(data: any[]) {
+//     this.elements.clear();
+//     data.forEach(item => {
+//         const el = ElementFactoryManager.fromJSON(item);
+//         this.elements.set(el.id, el);
+//     });
+// }
+
+loadFromJSON(data: any[]) {
+    console.log("Loading", data.length, "elements");
+
+    this.elements.clear();
+
+    data.forEach(item => {
+        const el = ElementFactoryManager.fromJSON(item);
+        this.elements.set(el.id, el);
+    });
+
+    console.log("After load:", this.all.length);
+}
 }

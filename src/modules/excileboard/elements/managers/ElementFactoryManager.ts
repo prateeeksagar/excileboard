@@ -18,17 +18,53 @@ const REGISTRY: Partial<Record<ElementType, ElementCtor>> = {
     arrow: ArrowElementManager,
 }
 
-type ElementCtor = new (x: number, y: number, w:number, h: number, style: ElementStyle) => BaseElementManager;
+type ElementCtor = new (x: number, y: number, w:number, h: number, style: ElementStyle, id?: string) => BaseElementManager;
 
 export class ElementFactoryManager {
     static create(
         type: ElementType,
         x: number, y: number,
         width = 100, height = 100,
-        overrideStyle: ElementStyle
+        overrideStyle: ElementStyle,
+        id?: string
     ): BaseElementManager {
         const Ctor = REGISTRY[type];
         if(!Ctor) throw new Error('unsupported type');
-        return new Ctor(x,y, width, height, overrideStyle);
+        return new Ctor(x,y, width, height, overrideStyle, id);
+    }
+
+       // ✅ Restore element from saved/snapshotted JSON
+    static fromJSON(data: any): BaseElementManager {
+        const style: ElementStyle = {
+            strokeColor:  data.strokeColor,
+            fillColor:    data.fillColor,
+            strokeWidth:  data.strokeWidth,
+            strokeStyle:  data.strokeStyle,
+            opacity:      data.opacity,
+            cornorRadius: data.cornorRadius,
+            fontFamily:   data.fontFamily,
+            fontSize:     data.fontSize,
+            textAlign:    data.textAlign,
+        };
+
+        const el = this.create(data.type, data.x, data.y, data.width, data.height, style, data.id);
+
+        // ✅ Restore the id — critical for undo/redo to map back to same Fabric object
+        (el as any).id = data.id;
+
+        el.angle = data.angle ?? 0;
+
+        // Type-specific fields
+        if (data.type === "text") {
+            const t = el as TextElementManager;
+            t.text      = data.text ?? "";
+            t.autoWidth = data.autoWidth ?? true;
+        }
+
+        if (data.type === "draw") {
+            (el as DrawElementManager).pathData = data.pathData ?? [];
+        }
+
+        return el;
     }
 }

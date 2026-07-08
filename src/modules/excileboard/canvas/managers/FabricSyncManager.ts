@@ -22,6 +22,7 @@ export class FabricSyncManager {
   private disposeReaction: IReactionDisposer | null = null;
   private fabricMap = new Map<string, FabricObject>();
   private elementDisposers = new Map<string, () => void>(); // reaction disposer (or composite of several)
+  private elementModelMap = new Map<string, BaseElementManager>(); // tracks which instance each id is watching
   root: RootStore;
 
   constructor(root: RootStore) {
@@ -123,6 +124,7 @@ export class FabricSyncManager {
       height,
       angle: obj.angle ?? el.angle,
     } as Partial<BaseElementManager>);
+    this.root.historyManager.snapshot();
   };
 
   private handleTextChanged = (opt: { target?: FabricObject }) => {
@@ -202,21 +204,31 @@ export class FabricSyncManager {
       if (!currentIds.has(id)) {
         canvas.remove(fabricObj);
         this.fabricMap.delete(id);
-        this.elementDisposers.get(id)?.(); // ← stop the per-element reaction
+        this.elementDisposers.get(id)?.();
         this.elementDisposers.delete(id);
+        this.elementModelMap.delete(id);
       }
     });
 
-    // Add new elements
+    // Add new elements or re-watch if the model instance changed (e.g. after undo/redo restore)
     elements.forEach((el) => {
-      // ← fix
       if (!this.fabricMap.has(el.id)) {
+        // Brand-new element — create Fabric object and start watching
         const fabricObj = this.createFabricObject(el);
         if (!fabricObj) return;
-        // tag so object:modified can map the fabric object back to its model
         (fabricObj as FabricObject & { elementId?: string }).elementId = el.id;
         this.fabricMap.set(el.id, fabricObj);
+        this.elementModelMap.set(el.id, el);
         canvas.add(fabricObj);
+        this.watchElement(el, fabricObj);
+      } else if (this.elementModelMap.get(el.id) !== el) {
+        // Same ID but a different model instance — happens after history restore.
+        // Old reactions are watching the discarded instance; rewire them to the new one.
+        this.elementDisposers.get(el.id)?.();
+        this.elementDisposers.delete(el.id);
+        this.elementModelMap.set(el.id, el);
+        const fabricObj = this.fabricMap.get(el.id)!;
+        this.applyToFabric(el, fabricObj); // push restored state onto the existing Fabric object
         this.watchElement(el, fabricObj);
       }
     });
@@ -784,6 +796,7 @@ private offsetTowards(
     this.root.canvasManager.canvas?.off("path:created", this.handlePathCreated);
     // this.root.canvasManager.canvas?.off("text:changed", this.handleTextChanged);
     this.fabricMap.clear();
+    this.elementModelMap.clear();
   }
   /*
     Fabric JS Default configuration controllers 

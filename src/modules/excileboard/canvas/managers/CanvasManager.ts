@@ -50,6 +50,7 @@ export class CanvasManager {
     })
     this.canvas?.on("text:changed", this.handleTextChanged);
     this.canvas?.on("text:editing:exited", this.handleTextChanged);
+    this.canvas?.on("text:editing:exited", this.handleTextSnapshot)
 
     reaction(
       () => this.root.toolManager.activeTool,
@@ -82,6 +83,7 @@ export class CanvasManager {
     )
 
     this.fabricSyncManager.start();
+    this.root.historyManager.initialize();
     this.canvas.renderAll();
 
   }
@@ -92,12 +94,17 @@ export class CanvasManager {
   }
 
   private handleTextChanged = (opt: { target?: FabricObject }) => {
+    console.log(opt);
     const obj = opt.target as Textbox | undefined;
     const id = (obj as FabricObject & { elementId?: string })?.elementId;
     const el = id ? this.root.elementManager.get(id) : undefined;
     if (!el || !(el instanceof TextElementManager) || !obj) return;
     el.update({ text: obj.text } as Partial<TextElementManager>);
   };
+
+  private handleTextSnapshot = (opt: { target?: FabricObject}) => {
+    this.root.historyManager.snapshot();
+  }
 
   dispose() {
     this.canvas?.dispose();

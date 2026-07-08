@@ -4,21 +4,15 @@ import { makeObservable, observable } from "mobx";
 export class DrawElementManager extends BaseElementManager {
     readonly type = "draw" as const;
     pathData: unknown[] = []; //fabric path command array
-    constructor(x: number, y:number, width:number, height: number, style: ElementStyle = {})  {
-        super(x,y,width, height, style);
+    constructor(x: number, y:number, width:number, height: number, style: ElementStyle = {}, id?: string)  {
+        super(x,y,width, height, style, id);
         makeObservable(this, { pathData : observable })
     }
 
     toJSON() {
         return {
-            type: this.type,
-            id: this.id,
-            x: this.x,
-            y: this.y,
-            width: this.width,
-            height: this.height,
-            strokeColor: this.strokeColor,
-            fill: this.fillColor
-        }
+            ...super.toJSON(),
+            pathData: this.pathData,
+        };
     }
 }

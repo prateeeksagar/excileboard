@@ -138,6 +138,8 @@ export class ToolManager {
     }
     this.draft = null;
     this.setActiveTool("hand");   // optional: snap back to select after placing
+    this.root.historyManager.snapshot();
+
   }
 
   sidebarToolControlAccess():SidebarControlsTools {

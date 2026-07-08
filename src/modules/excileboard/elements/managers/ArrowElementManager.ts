@@ -15,8 +15,8 @@ export class ArrowElementManager extends BaseElementManager {
     startBindingId: string | null = null;
     endBindingId: string | null = null;
 
-    constructor(x: number, y: number, width: number, height: number, style: ElementStyle = {}) {
-        super(x, y, width, height, style);
+    constructor(x: number, y: number, width: number, height: number, style: ElementStyle = {}, id?: string) {
+        super(x, y, width, height, style, id);
         // start at the click point; end follows the drag
         this.x1 = x;
         this.y1 = y;
@@ -47,14 +47,11 @@ export class ArrowElementManager extends BaseElementManager {
 
     toJSON() {
         return {
-            type: this.type,
-            id: this.id,
+            ...super.toJSON(),
             x1: this.x1, y1: this.y1,
             x2: this.x2, y2: this.y2,
             startBindingId: this.startBindingId,
             endBindingId: this.endBindingId,
-            strokeColor: this.strokeColor,
-            strokeWidth: this.strokeWidth,
         };
     }
 }

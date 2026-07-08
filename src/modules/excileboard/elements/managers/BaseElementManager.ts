@@ -11,7 +11,7 @@ export interface ElementStyle {
   cornorRadius?: number;
   fontFamily?: string;
   fontSize?: number;
-  textAlign?: "left" | "center" | "right"
+  textAlign?: "left" | "center" | "right";
 }
 
 // Default fallbacks — if nothing passed
@@ -24,11 +24,11 @@ const DEFAULT_STYLE: Required<ElementStyle> = {
   cornorRadius: 0,
   fontFamily: "Excalifont, sans-serif",
   fontSize: 20,
-  textAlign: "left"
+  textAlign: "left",
 };
 
 export abstract class BaseElementManager {
-  readonly id: string = nanoid();
+  readonly id: string;
   abstract readonly type: string;
 
   x: number;
@@ -52,7 +52,9 @@ export abstract class BaseElementManager {
     width: number,
     height: number,
     style: ElementStyle = {},
+    id?: string // optional
   ) {
+    this.id = id ?? nanoid();
     this.x = x;
     this.y = y;
     this.width = width;
@@ -67,7 +69,7 @@ export abstract class BaseElementManager {
     this.cornorRadius = merged.cornorRadius;
     this.fontSize = merged.fontSize;
     this.fontFamily = merged.fontFamily;
-    this.textAlign = merged.textAlign
+    this.textAlign = merged.textAlign;
 
     makeObservable(this, {
       x: observable,
@@ -83,7 +85,7 @@ export abstract class BaseElementManager {
       cornorRadius: observable,
       fontFamily: observable,
       fontSize: observable,
-      textAlign: observable
+      textAlign: observable,
     });
   }
 
@@ -94,5 +96,27 @@ export abstract class BaseElementManager {
   move(dx: number, dy: number) {
     this.x += dx;
     this.y += dy;
+  }
+
+  // BaseElementManager.ts
+  toJSON(): Record<string, any> {
+    return {
+      type: this.type,
+      id: this.id,
+      x: this.x,
+      y: this.y,
+      width: this.width,
+      height: this.height,
+      angle: this.angle,
+      strokeColor: this.strokeColor,
+      fillColor: this.fillColor,
+      strokeWidth: this.strokeWidth,
+      strokeStyle: this.strokeStyle,
+      opacity: this.opacity,
+      cornorRadius: this.cornorRadius,
+      fontFamily: this.fontFamily,
+      fontSize: this.fontSize,
+      textAlign: this.textAlign,
+    };
   }
 }

@@ -5,21 +5,12 @@ export class LineElementManager extends BaseElementManager {
     readonly type = "line" as const;
 
 
-    constructor(x: number, y:number, width:number, height: number, style: ElementStyle = {})  {
-        super(x,y,width, height, style);
+    constructor(x: number, y:number, width:number, height: number, style: ElementStyle = {}, id?: string)  {
+        super(x,y,width, height, style, id);
         makeObservable(this)
     }
 
     toJSON() {
-        return {
-            type: this.type,
-            id: this.id,
-            x: this.x,
-            y: this.y,
-            width: this.width,
-            height: this.height,
-            strokeColor: this.strokeColor,
-            fill: this.fillColor
-        }
+        return super.toJSON();
     }
 }

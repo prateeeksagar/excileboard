@@ -7,8 +7,8 @@ export class TextElementManager extends BaseElementManager {
     isEditing:boolean = false;
     autoWidth:boolean = true;
 
-    constructor(x:number, y: number, width: number, height: number, styles: ElementStyle = {}) {
-        super(x, y, width, height, styles);
+    constructor(x:number, y: number, width: number, height: number, styles: ElementStyle = {}, id?: string) {
+        super(x, y, width, height, styles, id);
         makeObservable(this, {
             text: observable,
             isEditing: observable,
@@ -34,19 +34,11 @@ export class TextElementManager extends BaseElementManager {
     }
 
     toJSON() {
-        return {
-            type: this.type,
-            id: this.id,
-            x: this.x,
-            y: this.y,
-            width: this.width,
-            height: this.height,
-            strokeColor: this.strokeColor,
-            fill: this.fillColor,
-            text: this.text,
-            fontFamily: this.fontFamily,
-            fontSize: this.fontSize,
-            autoWidth: this.autoWidth
-        }
-    }
+    return {
+        ...super.toJSON(),
+        text:      this.text,
+        isEditing: false,        // never persist editing state
+        autoWidth: this.autoWidth,
+    };
+}
 }

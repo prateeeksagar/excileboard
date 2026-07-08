@@ -12,10 +12,10 @@ function ZoomControls() {
     const zoom = rootStore.canvasManager.zoomManager
     return (
         <ButtonGroup>
-            <Button variant="outline" onClick={() => zoom.zoomOut()}>-</Button>
+            <Button variant="outline" size={"icon-lg"} onClick={() => zoom.zoomOut()}>-</Button>
             <ButtonGroupSeparator/>
             <ButtonGroupText>{Math.trunc(zoom.getZoomPercent())}%</ButtonGroupText>
-            <Button variant="outline" onClick={() => zoom.zoomIn()}>+</Button>
+            <Button variant="outline" size={"icon-lg"} onClick={() => zoom.zoomIn()}>+</Button>
         </ButtonGroup>
     )
 }
