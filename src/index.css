@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(1 0 0);
+  --background: #fcfaf7;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -39,6 +39,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --text-primary: #454545;
+  --paper: #FCFAF7;
+    --graphite: #454545;
+    --crayon-blue: #3B5BA2;
+    --crayon-yellow: #E9B44C;
+    --crayon-red: #D95D39;
+    --line-shake: 0.8px;
 }
 
 .dark {
@@ -116,6 +123,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --animate-breathe: breathe 3s ease-in-out infinite;
+  
+  @keyframes breathe {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
 }
 
 @layer base {
@@ -129,6 +146,21 @@
     @apply font-sans;
   }
 }
+
+.gochi-hand-regular {
+  font-family: "Gochi Hand", cursive;
+  /* font-weight: 400; */
+  font-style: normal;
+}
+
+#boy-character {
+    bottom: 5%;
+    left: 10%;
+    width: 200px;
+    height: auto;
+    animation: breathe 4s ease-in-out infinite;
+}
+
 
 /* Transparent effect on background*/
 .checkerstyle {
