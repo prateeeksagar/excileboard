@@ -21,7 +21,7 @@ function Toolbar() {
     const { rootStore } = useRootStore();
     const { toolManager } = rootStore
     return (
-        <div className="bg-accent p-2 flex flex-row gap-2 rounded-md">
+        <div className="bg-accent p-2 flex flex-row gap-2 rounded-md shadow-xl border">
             {tools.map(({name, value, icon}) => (
             <Button key={name} size={"icon-lg"} variant={ toolManager.activeTool == value ? "default" : "ghost"} className="hover:ring-1" onClick={() => toolManager.setActiveTool(value)}>{icon}</Button>
             ))}

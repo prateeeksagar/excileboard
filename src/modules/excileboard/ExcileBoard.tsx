@@ -5,12 +5,16 @@ import ToolbarMenu from "./ui/ToolbarMenu";
 import ToolControls from "./ui/ToolControls";
 import { FaGithub } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
+import MainMenuBar from "./ui/MainMenuBar";
 
 function ExcileDraw() {
     return (
         <div className="relative w-screen h-screen overflow-hidden">
             <WhiteBoard/>
-            <div className="flex flex-row gap-2 absolute bottom-4 left-10 z-10">
+            <div className="absolute top-4 left-8 z-20">
+                <MainMenuBar/>
+            </div>
+            <div className="flex flex-row gap-2 absolute bottom-4 left-8 z-10">
                 <ViewPortControls/>
             </div>
             <div className="flex flex-col gap-2 absolute top-15 left-8">

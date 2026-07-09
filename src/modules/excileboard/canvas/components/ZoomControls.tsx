@@ -11,7 +11,7 @@ function ZoomControls() {
     const { rootStore } = useRootStore()
     const zoom = rootStore.canvasManager.zoomManager
     return (
-        <ButtonGroup>
+        <ButtonGroup className="">
             <Button variant="outline" size={"icon-lg"} onClick={() => zoom.zoomOut()}>-</Button>
             <ButtonGroupSeparator/>
             <ButtonGroupText>{Math.trunc(zoom.getZoomPercent())}%</ButtonGroupText>

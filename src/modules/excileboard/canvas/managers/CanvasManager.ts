@@ -12,9 +12,11 @@ export class CanvasManager {
   panningManager: CanvasPanningManager;
   fabricSyncManager: FabricSyncManager;
   readonly root:RootStore
+  canvasBackground: string;
 
   constructor(root: RootStore) {
     this.root = root;
+    this.canvasBackground = "#fcfaf7"; // default color
     const getCanvas = () => this.canvas;
     this.zoomManager = new CanvasZoomManager(getCanvas);
     this.panningManager = new CanvasPanningManager(getCanvas);
@@ -37,7 +39,7 @@ export class CanvasManager {
   init(canvasElement: HTMLCanvasElement) {
     this.canvas?.dispose();
     this.canvas = new Canvas(canvasElement, {
-      backgroundColor: "#FFFFFF",
+      backgroundColor: this.canvasBackground,
     });
     this.canvas.on("mouse:wheel", this.handleWheel);
     this.canvas.on("mouse:down", this.handleMouseDown);
@@ -125,6 +127,14 @@ export class CanvasManager {
     });
 
     this.canvas.add(rect);
+  }
+
+  setCanvasBackground(color: string) {
+    this.canvasBackground = color
+    if(this.canvas) {
+      this.canvas.backgroundColor = color;
+      this.canvas.requestRenderAll();
+    }
   }
 
   removeSelected() {
