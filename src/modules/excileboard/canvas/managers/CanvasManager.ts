@@ -102,7 +102,7 @@ export class CanvasManager {
     el.update({ text: obj.text } as Partial<TextElementManager>);
   };
 
-  private handleTextSnapshot = (opt: { target?: FabricObject}) => {
+  private handleTextSnapshot = () => {
     this.root.historyManager.snapshot();
   }
 
