@@ -4,6 +4,7 @@ import { useRootStore } from "@/store/RootStore";
 import { ArrowBigRight } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import { useNavigate } from "react-router";
+import BoardSearch from "@/modules/excileboard/board/components/BoardSearch";
 
 export default function Home() {
   const { rootStore } = useRootStore();
@@ -17,8 +18,11 @@ export default function Home() {
     <div className="flex flex-col max-h-screen h-screen w-screen p-10 gap-4">
       <div className="flex flex-row justify-between w-full">
         <h3 className="text-4xl text-primary font-serif">ExcileBoard</h3>
-        <div className="flex flex-row justify-between gap-2">
-          <FaGithub className="text-2xl text-primary cursor-pointer hover:scale-125 transition-all duration-200" />
+        <div className="flex flex-row items-center gap-4">
+          <BoardSearch />
+          <a href="https://github.com/prateeeksagar/excileboard" target="_blank" className="cursor-pointer">
+            <FaGithub className="text-2xl text-primary cursor-pointer hover:scale-125 transition-all duration-200" />
+          </a>
         </div>
       </div>
 
