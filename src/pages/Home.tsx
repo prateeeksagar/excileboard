@@ -1,38 +1,46 @@
-import Boy from "@/components/Home/Boy";
+import RecentBoards from "@/components/Home/RecentBoards";
+import { Button } from "@/components/ui/button";
+import { useRootStore } from "@/store/RootStore";
+import { ArrowBigRight } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
-import { NavLink } from "react-router";
-
+import { useNavigate } from "react-router";
 
 export default function Home() {
-    return (
-        <div className="relative flex flex-row h-screen w-screen p-10">
-            <div className="flex flex-row justify-between w-full">
-                <h3 className="gochi-hand-regular text-2xl text-primary">ExcileBoard</h3>
-                <div className="flex flex-row justify-between gap-2">
-                    <FaGithub className="text-2xl text-primary cursor-pointer hover:scale-125 transition-all duration-200"/>
-                </div>
-            </div>
-            <div className="absolute w-50 h-50 bottom-72 left-10 animate-breathe">
-                <h3 className="gochi-hand-regular w-64 h-32 border-black border-4 rounded-md flex justify-center items-center text-center px-6">
-                "Where is my canvas?"
-            </h3>
-                <Boy/>
-            </div>
+  const { rootStore } = useRootStore();
+  const navigate = useNavigate();
 
-            <div className="flex flex-col absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                <h1 className="text-6xl underline underline-offset-8 gochi-hand-regular">ExcileBoard</h1>
-                <span className="gochi-hand-regular text-2xl text-primary">where messy ideas live</span>
-                <button className="text-3xl gochi-hand-regular hover:scale-125 transition-all duration-200 mt-10 rounded-md border-4 border-black border-dotted hover:cursor-pointer">
-                    <NavLink to={"/board"}>Start</NavLink>
-                </button>
-            </div>
-
-            <div className="absolute right-10 bottom-10 flex flex-col">
-                <span className="gochi-hand-regular font-thin text-md">V 0.1.0</span>
-                <span className="gochi-hand-regular font-thin text-md">handcrafted in small room</span>
-                <span className="gochi-hand-regular font-thin text-md line-through">copyright</span>
-            </div>
-
+  const handleCreate = async () => {
+    const id = await rootStore.BoardManager.createBoard();
+    navigate(`/board/${id}`);
+  };
+  return (
+    <div className="flex flex-col max-h-screen h-screen w-screen p-10 gap-4">
+      <div className="flex flex-row justify-between w-full">
+        <h3 className="text-4xl text-primary font-serif">ExcileBoard</h3>
+        <div className="flex flex-row justify-between gap-2">
+          <FaGithub className="text-2xl text-primary cursor-pointer hover:scale-125 transition-all duration-200" />
         </div>
-    )
+      </div>
+
+      <div className="flex flex-col">
+        <Button
+          onClick={handleCreate}
+          variant={"default"}
+          size={"lg"}
+          className="w-fit hover:scale-105 transition-all duration-200 rounded-full px-4 py-4 border hover:cursor-pointer"
+        >
+          Start New Drawing
+          <ArrowBigRight />
+        </Button>
+      </div>
+
+      <div className="flex-1 min-h-0">
+        <RecentBoards />
+      </div>
+
+      <span className="inline-flex w-full text-center justify-center text-sm font-mono tracking-wider text-muted-foreground">
+        Developed by Prateek. why? just to showcase my skills.
+      </span>
+    </div>
+  );
 }

@@ -13,9 +13,9 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.105 223.128);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.967 0.001 286.375);
+  --primary: oklch(57.258% 0.11751 57.358);
+  --primary-foreground: oklch(98.13% 0.0174 81.277);
+  --secondary: oklch(68.592% 0.12692 74.36);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
@@ -147,8 +147,8 @@
   }
 }
 
-.gochi-hand-regular {
-  font-family: "Gochi Hand", cursive;
+.instrument-hand-regular {
+  font-family: 'Instrument Serif', serif, cursive;
   /* font-weight: 400; */
   font-style: normal;
 }

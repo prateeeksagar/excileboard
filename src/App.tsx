@@ -14,7 +14,7 @@ function App() {
           element={<Home />}
         />
         <Route
-          path="/board"
+          path="/board/:id"
           element={<WhiteboardPage />}
         />
       </Routes>

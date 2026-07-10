@@ -6,6 +6,9 @@ import { ElementManager } from "@/modules/excileboard/elements/managers/ElementM
 import { EraserManager } from "@/modules/excileboard/tools/managers/EraserManager";
 import { SelectionManager } from "@/modules/excileboard/selection/SelectionManager";
 import { HistoryManager } from "@/modules/excileboard/history/managers/HistoryManager";
+import { BoardManager } from "@/modules/excileboard/board/managers/BoardManager";
+import { BoardListManager } from "@/modules/excileboard/board/managers/BoardListManager";
+import { BoardStorageManager } from "@/modules/excileboard/board/managers/BoardStorageManager";
 
 export class RootStore {
   canvasManager: CanvasManager;
@@ -15,6 +18,9 @@ export class RootStore {
   eraserManager: EraserManager;
   selectionManager: SelectionManager
   historyManager: HistoryManager;
+  BoardManager: BoardManager;
+  BoardListManager: BoardListManager;
+  BoardStorageManager: BoardStorageManager
 
   constructor() {
     this.canvasManager = new CanvasManager(this);
@@ -24,6 +30,9 @@ export class RootStore {
     this.eraserManager = new EraserManager(this);
     this.selectionManager = new SelectionManager(this);
     this.historyManager = new HistoryManager(this);
+    this.BoardManager = new BoardManager(this);
+    this.BoardListManager = new BoardListManager(this);
+    this.BoardStorageManager = new BoardStorageManager(this);
     makeAutoObservable(this);
   }
 }
