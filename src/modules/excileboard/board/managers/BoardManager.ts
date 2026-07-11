@@ -72,6 +72,7 @@ export class BoardManager {
     //watch everything that needs savings
     this.disposeAutoSave = reaction(
       () => ({
+        name: this.name,
         elements: Array.from(this.root.elementManager.elements.values()).map(
           (el) => el.toJSON(),
         ),

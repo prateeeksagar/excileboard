@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -12,14 +13,45 @@ import { ImageIcon, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useRootStore } from "@/store/RootStore";
 import { useNavigate } from "react-router";
 import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 function RecentBoards() {
   const { rootStore } = useRootStore();
   const navigate = useNavigate();
 
+  const [isRenameOpen, setIsRenameOpen] = useState(false);
+  const [renameBoardId, setRenameBoardId] = useState<string | null>(null);
+  const [newBoardName, setNewBoardName] = useState("");
+
   const handleOpen = (id: string) => {
     navigate(`/board/${id}`);
   };
+
+  const handleRenameSave = async () => {
+    if (!renameBoardId || !newBoardName.trim()) return;
+    try {
+      await rootStore.BoardListManager.renameBoard(renameBoardId, newBoardName.trim());
+      setIsRenameOpen(false);
+      setRenameBoardId(null);
+      setNewBoardName("");
+    } catch (err) {
+      console.error("Failed to rename board", err);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && newBoardName.trim()) {
+      handleRenameSave();
+    }
+  };
+
   return (
     <div className="flex flex-col h-full w-full border rounded-lg p-4 min-h-0">
       <h3 className="text-2xl font-light text-secondary font-serif">
@@ -64,7 +96,9 @@ function RecentBoards() {
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.stopPropagation();
-                        // TODO: Rename dialog
+                        setRenameBoardId(board.id);
+                        setNewBoardName(board.name);
+                        setIsRenameOpen(true);
                       }}
                     >
                       <Pencil className="mr-2 h-4 w-4" />
@@ -88,6 +122,32 @@ function RecentBoards() {
           ))}
         </div>
       </ScrollArea>
+
+      <Dialog open={isRenameOpen} onOpenChange={setIsRenameOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Rename Board</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              value={newBoardName}
+              onChange={(e) => setNewBoardName(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Enter board name..."
+              className="w-full h-9 bg-input/10 px-3 py-2 text-sm rounded-md"
+              autoFocus
+            />
+          </div>
+          <DialogFooter className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsRenameOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleRenameSave} disabled={!newBoardName.trim()}>
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -35,6 +35,31 @@ export class BoardListManager {
         await this.root.BoardStorageManager.delete(id);
     }
 
+    async renameBoard(id: string, newName: string) {
+        const now = Date.now();
+        
+        // 1. Update the actual board data in storage
+        const boardData = await this.root.BoardStorageManager.load(id);
+        if (boardData) {
+            boardData.name = newName;
+            boardData.updatedAt = now;
+            await this.root.BoardStorageManager.save(boardData);
+        }
+
+        // 2. Update the metadata list in memory & storage
+        const index = this.boards.findIndex(b => b.id === id);
+        if (index >= 0) {
+            this.boards[index].name = newName;
+            this.boards[index].updatedAt = now;
+            this.persist();
+        }
+
+        // 3. Update the active BoardManager name if it's currently open
+        if (this.root.BoardManager.id === id) {
+            this.root.BoardManager.setName(newName);
+        }
+    }
+
     persist() {
         localStorage.setItem(BOARD_LIST_KEY, JSON.stringify(this.boards));
     }
