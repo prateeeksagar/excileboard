@@ -4,4 +4,5 @@ export type TOOL_OPTION = {
     name: string;
     value: ToolType
     icon: React.ReactNode
+    shortcut: number;
 }

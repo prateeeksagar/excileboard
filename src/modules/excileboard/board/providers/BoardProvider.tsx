@@ -6,8 +6,12 @@ function BoardProvider({ boardId, children}: {boardId: string, children: React.R
 
     useEffect(() => {
         rootStore.BoardManager.open(boardId)
+        rootStore.shortcutManager.listen()
 
-        return () => rootStore.BoardManager.dispose()
+        return () => {
+            rootStore.BoardManager.dispose()
+            rootStore.shortcutManager.destroy()
+        }
     }, [boardId])
 
     return children;

@@ -9,6 +9,7 @@ import { HistoryManager } from "@/modules/excileboard/history/managers/HistoryMa
 import { BoardManager } from "@/modules/excileboard/board/managers/BoardManager";
 import { BoardListManager } from "@/modules/excileboard/board/managers/BoardListManager";
 import { BoardStorageManager } from "@/modules/excileboard/board/managers/BoardStorageManager";
+import { ShortcutManager } from "@/modules/shortcuts/managers/ShortcutManager";
 
 export class RootStore {
   canvasManager: CanvasManager;
@@ -21,6 +22,7 @@ export class RootStore {
   BoardManager: BoardManager;
   BoardListManager: BoardListManager;
   BoardStorageManager: BoardStorageManager
+  shortcutManager: ShortcutManager;
 
   constructor() {
     this.canvasManager = new CanvasManager(this);
@@ -33,6 +35,7 @@ export class RootStore {
     this.BoardManager = new BoardManager(this);
     this.BoardListManager = new BoardListManager(this);
     this.BoardStorageManager = new BoardStorageManager(this);
+    this.shortcutManager = new ShortcutManager(this)
     makeAutoObservable(this);
   }
 }
