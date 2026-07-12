@@ -71,6 +71,10 @@ src/
     │   │   ├── components/
     │   │   │   ├── BoardSearch.tsx
     │   │   │   └── RenameBoardDialog.tsx       # Dialog for board renaming
+    │   │   ├── managers/
+    │   │   │   ├── BoardManager.ts             # Manages active board load, save & autosave reaction
+    │   │   │   ├── BoardListManager.ts         # Manages lists, updates meta & deletion of board list
+    │   │   │   └── BoardStorageManager.ts      # Direct LocalStorage I/O helper methods
     │   │   └── providers/
     │   │       └── BoardProvider.tsx           # Attaches board state & shortcut listeners
     │   │
@@ -121,7 +125,10 @@ RootStore
 ├── StyleManager           (current style defaults + apply to selection)
 ├── EraserManager          (hit-test erase + fade-out animation)
 ├── SelectionManager       (selected element IDs + style sync)
-└── ShortcutManager        (keyboard shortcut registry & event listener)
+├── ShortcutManager        (keyboard shortcut registry & event listener)
+├── BoardManager           (active board lifecycle, name, serialization)
+├── BoardListManager       (collection of all local boards metadata)
+└── BoardStorageManager    (LocalStorage async save/load/delete core interface)
 ```
 
 ---
@@ -293,6 +300,42 @@ Tracks which elements are currently selected.
 - `selectedElements` computed — resolves IDs to element models.
 - `hasSelection` computed — `true` when anything is selected (used to conditionally show the property panel).
 - Fed by `FabricSyncManager.handleSelectionCreated/Cleared` which maps Fabric's selection events to element IDs.
+
+---
+
+### `BoardManager`
+**File:** `src/modules/excileboard/board/managers/BoardManager.ts`
+
+Manages the currently active drawing board state and coordinates automated storage actions.
+
+- `open(id)` — loads the board data and initializes the auto-save loop.
+- `setName(name)` — updates the board title string.
+- `startAutoSave()` — sets up a MobX `reaction` to watch the board name, background color, elements list, zoom level, and scroll positions. Debounces and dispatches saves to local storage automatically on any mutations.
+- `stopAutoSave()` / `dispose()` — tears down the auto-save observer.
+- `createBoard()` — generates a new random Nanoid ID and launches an empty canvas workspace.
+
+---
+
+### `BoardListManager`
+**File:** `src/modules/excileboard/board/managers/BoardListManager.ts`
+
+Manages the collection metadata of all boards stored locally on the client browser.
+
+- `loadList()` — reads the board collection array from local storage.
+- `updateMeta(meta)` — upserts metadata record for a board (name, timestamps) and shifts the target board to the top of the collection list.
+- `deleteBoard(id)` — deletes the board database record and filters it out of the list collection.
+- `renameBoard(id, name)` — renames the board in the metadata list, re-saves its data, and notifies `BoardManager` if it's currently open.
+
+---
+
+### `BoardStorageManager`
+**File:** `src/modules/excileboard/board/managers/BoardStorageManager.ts`
+
+A lightweight wrapper providing direct LocalStorage I/O methods.
+
+- `save(data)` — serializes and saves `BoardData` to localStorage.
+- `load(id)` — retrieves and deserializes `BoardData` from localStorage.
+- `delete(id)` — deletes the key matching `board:<id>` from localStorage.
 
 ---
 
