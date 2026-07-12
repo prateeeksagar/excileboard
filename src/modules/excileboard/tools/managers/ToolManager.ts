@@ -32,7 +32,7 @@ export interface SidebarControlsTools {
 
 
 export class ToolManager {
-  activeTool: ToolType = "hand";
+  activeTool: ToolType = "select";
   private draft: BaseElementManager | null = null;   // element being dragged out
   private startX = 0;
   private startY = 0;
@@ -67,7 +67,7 @@ export class ToolManager {
 
       // ✅ Element owns editing state — NOT FabricSyncManager
       (el as TextElementManager).enterTextEditing();
-      this.setActiveTool("hand");
+      this.setActiveTool("select");
       return;
     }
 
@@ -128,7 +128,7 @@ export class ToolManager {
         this.root.elementManager.remove(a);
       }
       this.draft = null;
-      this.setActiveTool("hand");
+      this.setActiveTool("select");
       return;
     }
 
@@ -137,7 +137,7 @@ export class ToolManager {
       this.root.elementManager.remove(this.draft);
     }
     this.draft = null;
-    this.setActiveTool("hand");   // optional: snap back to select after placing
+    this.setActiveTool("select");   // optional: snap back to select after placing
     this.root.historyManager.snapshot();
 
   }
@@ -148,7 +148,7 @@ export class ToolManager {
     const selected = this.root.selectionManager.selectedElements[0];
     const type = selected?.type ?? this.activeTool ?? null;
 
-    if(!type || type == "hand" || type == "eraser") {
+    if(!type || type == "select" || type == "hand" || type == "eraser") {
       // hand tool or select tool
       return {
         showStroke: false, showBackground: false, showStrokeWidth: false,

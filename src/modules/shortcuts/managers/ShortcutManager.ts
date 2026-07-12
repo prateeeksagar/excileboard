@@ -17,7 +17,8 @@ export class ShortcutManager {
         this.register("ctrl+=", () => this.root.canvasManager.zoomManager.zoomIn());
         this.register("ctrl++", () => this.root.canvasManager.zoomManager.zoomIn());
         this.register("ctrl+-", () => this.root.canvasManager.zoomManager.zoomOut());
-        this.register("1", () => this.root.toolManager.setActiveTool("hand"));
+        this.register("1", () => this.root.toolManager.setActiveTool("select"));
+        this.register("h", () => this.root.toolManager.setActiveTool("hand"));
         this.register("2", () => this.root.toolManager.setActiveTool("rectangle"));
         this.register("3", () => this.root.toolManager.setActiveTool("diamond"));
         this.register("4", () => this.root.toolManager.setActiveTool("circle"));
@@ -81,7 +82,8 @@ export class ShortcutManager {
             { keys: ["Ctrl", "Shift", "Z"], description: "Redo last undone action", category: "History" },
             { keys: ["Ctrl", "+"], description: "Zoom In", category: "Canvas View" },
             { keys: ["Ctrl", "-"], description: "Zoom Out", category: "Canvas View" },
-            { keys: ["1"], description: "Select Hand / Selection Tool", category: "Tools" },
+            { keys: ["1"], description: "Select Selection Pointer Tool", category: "Tools" },
+            { keys: ["H"], description: "Select Hand / Canvas Grab Tool", category: "Tools" },
             { keys: ["2"], description: "Select Rectangle Tool", category: "Tools" },
             { keys: ["3"], description: "Select Diamond Tool", category: "Tools" },
             { keys: ["4"], description: "Select Circle Tool", category: "Tools" },

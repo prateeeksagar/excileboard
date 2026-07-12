@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { observer } from "mobx-react-lite";
 import type { TOOL_OPTION } from "../../types/tools";
-import { Diamond, Pencil, Square, Circle as CircleIcon, MousePointer2, MoveRight, Type, Minus, EraserIcon } from "lucide-react";
+import { Diamond, Pencil, Square, Circle as CircleIcon, MousePointer2, MoveRight, Type, Minus, EraserIcon, Hand } from "lucide-react";
 import { useRootStore } from "@/store/RootStore";
 import { cn } from "@/lib/utils";
 
 const tools: TOOL_OPTION[] = [
-    { name: "Hand", value: "hand", icon: <MousePointer2 />, shortcut: 1 },
+    { name: "Hand", value: "hand", icon: <Hand />, shortcut: "H" },
+    { name: "Selection", value: "select", icon: <MousePointer2 />, shortcut: 1 },
     { name: "Rectangle", value: "rectangle", icon: <Square />, shortcut: 2 },
     { name: "Diamond", value: "diamond", icon: <Diamond />, shortcut: 3 },
     { name: "Circle", value: "circle", icon: <CircleIcon />, shortcut: 4 },
@@ -15,7 +16,6 @@ const tools: TOOL_OPTION[] = [
     { name: "Text", value: "text", icon: <Type />, shortcut: 7 },
     { name: "Line", value: "line", icon: <Minus />, shortcut: 8 },
     { name: "Eraser", value: "eraser", icon: <EraserIcon />, shortcut: 9 }
-
 ]
 
 function Toolbar() {

@@ -43,13 +43,8 @@ export class CanvasManager {
     });
     this.canvas.on("mouse:wheel", this.handleWheel);
     this.canvas.on("mouse:down", this.handleMouseDown);
-    this.canvas.on("mouse:up", () => {
-      this.root.toolManager.onPointerUp();
-    })
-    this.canvas.on("mouse:move", (opt) => {
-      const p = this.canvas!.getScenePoint(opt.e);
-      this.root.toolManager.onPointerMove(p.x, p.y)
-    })
+    this.canvas.on("mouse:up", this.handleMouseUp);
+    this.canvas.on("mouse:move", this.handleMouseMove);
     this.canvas?.on("text:changed", this.handleTextChanged);
     this.canvas?.on("text:editing:exited", this.handleTextChanged);
     this.canvas?.on("text:editing:exited", this.handleTextSnapshot)
@@ -58,9 +53,10 @@ export class CanvasManager {
       () => this.root.toolManager.activeTool,
       (tool) => {
         if (!this.canvas) return;
-          const pencil = tool == "pencil";
-          const drawing = tool !== "hand"; // "hand" = your select/idle tool
+          const pencil = tool === "pencil";
           const erasor = tool === "eraser";
+          const hand = tool === "hand";
+          const drawing = tool !== "select" && tool !== "hand"; // drawing shapes/text/eraser
 
           this.canvas.isDrawingMode = pencil;
           if(pencil) {
@@ -70,14 +66,21 @@ export class CanvasManager {
             this.canvas.freeDrawingBrush = brush;
           }
 
-          this.canvas.selection = !drawing;
-          // eraser cursor must win over the generic crosshair (eraser is also a "drawing" tool)
+          this.canvas.selection = tool === "select";
+          
+          // cursor logic
           const eraserCursor = getCircleEraserCursor(20);
-          this.canvas.defaultCursor = erasor ? eraserCursor : drawing ? "crosshair" : "default";
-          this.canvas.hoverCursor = erasor ? eraserCursor : "move";
+          if (hand) {
+            this.canvas.defaultCursor = "grab";
+            this.canvas.hoverCursor = "grab";
+          } else {
+            this.canvas.defaultCursor = erasor ? eraserCursor : drawing ? "crosshair" : "default";
+            this.canvas.hoverCursor = erasor ? eraserCursor : "move";
+          }
+
           this.canvas.forEachObject((o) => {
-            o.selectable = !drawing;
-            o.evented = !drawing;
+            o.selectable = tool === "select";
+            o.evented = tool === "select";
           });
           this.canvas.requestRenderAll();
       },
@@ -91,8 +94,29 @@ export class CanvasManager {
   }
 
   private handleMouseDown = (opt: TPointerEventInfo<MouseEvent | TouchEvent>) => {
+      if (this.root.toolManager.activeTool === "hand") {
+          this.panningManager.startDrag(opt.e);
+          return;
+      }
       const p = this.canvas!.getScenePoint(opt.e);
       this.root.toolManager.onPointerDown(p.x, p.y)
+  }
+
+  private handleMouseUp = () => {
+      if (this.root.toolManager.activeTool === "hand") {
+          this.panningManager.endDrag();
+      } else {
+          this.root.toolManager.onPointerUp();
+      }
+  }
+
+  private handleMouseMove = (opt: TPointerEventInfo<MouseEvent | TouchEvent>) => {
+      if (this.root.toolManager.activeTool === "hand") {
+          this.panningManager.drag(opt.e);
+      } else {
+          const p = this.canvas!.getScenePoint(opt.e);
+          this.root.toolManager.onPointerMove(p.x, p.y);
+      }
   }
 
   private handleTextChanged = (opt: { target?: FabricObject }) => {
