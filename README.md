@@ -13,15 +13,11 @@
 | UI Components | shadcn/ui + Radix UI | — | Accessible primitives (popover, slider, etc.) |
 | Icons | Lucide React + react-icons | — | Toolbar and control icons |
 | Build Tool | Vite | 8 | Dev server + production build |
-| ID Generation | nanoid | 5 | Unique element IDs |
-
----
-
-## Folder Structure
+| ID Generation | nanoid | 5 | Unique element IDs |## Folder Structure
 
 ```
 src/
-├── main.tsx                          # React root mount
+├── main.tsx                          # React root mount (wrapped with TooltipProvider)
 ├── App.tsx                           # Top-level router / layout
 ├── index.css                         # Global styles
 │
@@ -34,72 +30,72 @@ src/
 │       ├── button.tsx
 │       ├── button-group.tsx
 │       ├── dropdown-menu.tsx
+│       ├── kbd.tsx                   # Key cap badge component
 │       ├── popover.tsx
 │       ├── scroll-area.tsx
 │       ├── separator.tsx
 │       ├── slider.tsx
+│       ├── tooltip.tsx               # Tooltip wrapper components
 │       └── spinner.tsx
 │
 ├── lib/
 │   └── utils.ts                      # clsx/tailwind-merge helper
 │
 └── modules/
-    └── excileboard/
-        ├── ExcileBoard.tsx           # Root whiteboard page layout
-        │
-        ├── types/
-        │   ├── element.ts            # ElementType union, strokStyleType
-        │   ├── style.ts              # StrokeStyle type
-        │   └── tools.ts              # ToolType union
-        │
-        ├── canvas/
-        │   ├── components/
-        │   │   ├── WhiteBoard.tsx    # <canvas> mount, calls canvasManager.init()
-        │   │   └── ZoomControls.tsx  # +/- zoom buttons, percentage display
-        │   └── managers/
-        │       ├── CanvasManager.ts
-        │       ├── CanvasZoomManager.ts
-        │       ├── CanvasPanningManager.ts
-        │       └── FabricSyncManager.ts
-        │
-        ├── elements/
-        │   └── managers/
-        │       ├── BaseElementManager.ts       # Abstract base — id, x, y, w, h, style
-        │       ├── ElementManager.ts           # Map<id, element> — the element registry
-        │       ├── ElementFactoryManager.ts    # Registry pattern — creates elements by type
-        │       ├── RectangleElementManager.ts
-        │       ├── CircleElementManager.ts
-        │       ├── DiamondElementManager.ts
-        │       ├── LineElementManager.ts
-        │       ├── ArrowElementManager.ts
-        │       ├── DrawElementManager.ts
-        │       └── TextElementManager.ts
-        │
-        ├── tools/
-        │   ├── components/
-        │   │   ├── ToolBar.tsx                 # Tool picker (hand, shapes, text, pencil, eraser)
-        │   │   ├── ErasorCursor.tsx            # SVG dashed-circle cursor data URL
-        │   │   ├── StrokeSelector.tsx          # Color picker for stroke
-        │   │   ├── BackgroundFillSelector.tsx  # Color picker for fill
-        │   │   ├── StrokeStyleSelector.tsx     # Solid / dashed / dotted
-        │   │   ├── StrokWidthSelector.tsx      # Stroke width slider
-        │   │   ├── OpacitySelector.tsx         # Opacity slider
-        │   │   ├── CornorRadiusSelector.tsx    # Corner radius slider (rect / diamond)
-        │   │   ├── FontSizeSelector.tsx        # Font size (text elements)
-        │   │   ├── FontFamilySelector.tsx      # Font family (text elements)
-        │   │   └── TextAlignSelector.tsx       # Text alignment
-        │   └── managers/
-        │       ├── ToolManager.ts
-        │       ├── StyleManager.ts
-        │       └── EraserManager.ts
-        │
-        ├── selection/
-        │   └── SelectionManager.tsx
-        │
-        └── ui/
-            ├── ToolControls.tsx      # Right-side property panel (shown on selection)
-            ├── ToolbarMenu.tsx       # Top menu bar
-            └── ViewPortControls.tsx  # Zoom % display + zoom buttons
+    ├── excileboard/
+    │   ├── ExcileBoard.tsx           # Root whiteboard page layout
+    │   │
+    │   ├── types/
+    │   │   ├── element.ts            # ElementType union, strokStyleType
+    │   │   ├── style.ts              # StrokeStyle type
+    │   │   └── tools.ts              # ToolType union
+    │   │
+    │   ├── canvas/
+    │   │   ├── components/
+    │   │   │   ├── WhiteBoard.tsx    # <canvas> mount, calls canvasManager.init()
+    │   │   │   └── ZoomControls.tsx  # +/- zoom buttons with tooltip key badges
+    │   │   └── managers/
+    │   │       ├── CanvasManager.ts
+    │   │       ├── CanvasZoomManager.ts
+    │   │       ├── CanvasPanningManager.ts
+    │   │       └── FabricSyncManager.ts
+    │   │
+    │   ├── elements/
+    │   │   └── managers/
+    │   │       ├── BaseElementManager.ts       # Abstract base — id, x, y, w, h, style
+    │   │       ├── ElementManager.ts           # Map<id, element> — the element registry
+    │   │       ├── ElementFactoryManager.ts    # Registry pattern — creates elements by type
+    │   │       └── [subclass element managers: Rect, Circle, Diamond, Line, Arrow, Draw, Text]
+    │   │
+    │   ├── board/
+    │   │   ├── components/
+    │   │   │   ├── BoardSearch.tsx
+    │   │   │   └── RenameBoardDialog.tsx       # Dialog for board renaming
+    │   │   └── providers/
+    │   │       └── BoardProvider.tsx           # Attaches board state & shortcut listeners
+    │   │
+    │   ├── tools/
+    │   │   ├── components/
+    │   │   │   └── [ToolBar and selector controls (Stroke, Background, Opacity, etc.)]
+    │   │   └── managers/
+    │   │       ├── ToolManager.ts
+    │   │       ├── StyleManager.ts
+    │   │       └── EraserManager.ts
+    │   │
+    │   ├── selection/
+    │   │   └── SelectionManager.tsx
+    │   │
+    │   └── ui/
+    │       ├── ToolControls.tsx      # Right-side property panel (shown on selection)
+    │       ├── ToolbarMenu.tsx       # Top menu bar
+    │       └── ViewPortControls.tsx  # Zoom % display + zoom buttons
+    │
+    └── shortcuts/
+        ├── types.ts                  # ShortcutHandler type
+        ├── managers/
+        │   └── ShortcutManager.ts    # Key event registers & window listener management
+        └── components/
+            └── ShortcutDialog.tsx    # Dialog showcasing available shortcuts
 ```
 
 ---
@@ -124,7 +120,8 @@ RootStore
 ├── ToolManager            (active tool, drag-to-create lifecycle)
 ├── StyleManager           (current style defaults + apply to selection)
 ├── EraserManager          (hit-test erase + fade-out animation)
-└── SelectionManager       (selected element IDs + style sync)
+├── SelectionManager       (selected element IDs + style sync)
+└── ShortcutManager        (keyboard shortcut registry & event listener)
 ```
 
 ---
@@ -299,7 +296,22 @@ Tracks which elements are currently selected.
 
 ---
 
+### `ShortcutManager`
+**File:** `src/modules/shortcuts/managers/ShortcutManager.ts`
+
+Handles global keyboard shortcuts registration, key normalization, and dispatching.
+
+- `init()` — registers base shortcuts: `ctrl+z` (undo), `ctrl+shift+z` (redo), `ctrl+=`/`ctrl++`/`ctrl+-` (zoom), and `1`–`9` (tool selection).
+- `register(key, handler)` / `unregister(key)` — binds/unbinds key combinations to callbacks.
+- `listen()` — binds the global event listener to window keydown events. Skips invoking shortcuts when an input field is active (`isInputFocused()`).
+- `destroy()` — safely tears down the window keydown listener on page cleanup to prevent duplicate handlers.
+- `getShortcutsList()` — exposes structured shortcut data for UI reference dialogs.
+
+---
+
 ## Data Flow
+
+### User Event Flow
 
 ```
 User interaction (mouse / keyboard)
@@ -325,9 +337,33 @@ User interaction (mouse / keyboard)
                  │                                                 │   │
                  └─► handleObjectModified  ───────────────────────┘   │
                      (writes Fabric edits back into model)             │
-                                                                       │
+                                                                        │
   StyleManager  ◄──────────────────────────────────────────────────────┘
   (selection:created → applyFromElement → UI property panel)
+```
+
+### Keyboard Shortcuts Event Flow
+
+```
+Keyboard Key Press (keydown on window)
+         │
+         ▼
+  ShortcutManager.listen()
+         │
+         ├──► isInputFocused() checks? ────► [YES] ──► Ignore (user is typing in input)
+         │
+         ▼ [NO]
+     parseKey(e) (Normalize modifiers + key) (e.g. "ctrl+shift+z", "1", "ctrl+=")
+         │
+         ▼
+    registry.get(key)
+         │
+         ▼
+  Executes Registered Handler Callback
+         │
+         ├─► "ctrl+z" / "ctrl+shift+z" ──► historyManager.undo() / redo()
+         ├─► "ctrl+=" / "ctrl+-"       ──► canvasManager.zoomManager.zoomIn() / zoomOut()
+         └─► "1" to "9"                ──► toolManager.setActiveTool(value)
 ```
 
 **Rule:** Element models are the single source of truth. `FabricSyncManager` only reads models to render — it never holds rendering state. The only writes back to models are from `handleObjectModified`, `handlePathCreated`, and `handleTextChanged` (Fabric → model sync after user interaction).
