@@ -45,6 +45,7 @@ export class CanvasManager {
     this.canvas.on("mouse:down", this.handleMouseDown);
     this.canvas.on("mouse:up", this.handleMouseUp);
     this.canvas.on("mouse:move", this.handleMouseMove);
+    this.canvas.on("mouse:dblclick", this.handleDoubleClick);
     this.canvas?.on("text:changed", this.handleTextChanged);
     this.canvas?.on("text:editing:exited", this.handleTextChanged);
     this.canvas?.on("text:editing:exited", this.handleTextSnapshot)
@@ -100,6 +101,18 @@ export class CanvasManager {
       }
       const p = this.canvas!.getScenePoint(opt.e);
       this.root.toolManager.onPointerDown(p.x, p.y)
+  }
+
+  private handleDoubleClick = (opt: TPointerEventInfo<MouseEvent | TouchEvent>) => {
+      if (this.root.toolManager.activeTool === "hand") return;
+      
+      if (opt.target && (opt.target.type === "textbox" || opt.target.type === "i-text" || opt.target.type === "text")) {
+          return; // Fabric handles text editing internally on double click
+      }
+      
+      const p = this.canvas!.getScenePoint(opt.e);
+      this.root.toolManager.setActiveTool("text");
+      this.root.toolManager.onPointerDown(p.x, p.y);
   }
 
   private handleMouseUp = () => {
