@@ -25,11 +25,11 @@ function ShortcutDialog({ open, onOpenChange }: ShortcutDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle>Keyboard Shortcuts</DialogTitle>
         </DialogHeader>
-        <div className="py-2 max-h-[400px] overflow-y-auto space-y-5 pr-2">
+        <div className="py-2 max-h-[62vh] overflow-y-auto space-y-5 pr-2">
           {Object.entries(shortcutsByCategory).map(([category, items]) => (
             <div key={category} className="space-y-2">
               <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider border-b pb-1">

@@ -33,6 +33,15 @@ export class TextElementManager extends BaseElementManager {
         return this.text.trim() === "";
     }
 
+    override getBounds() {
+        return {
+            x: this.x,
+            y: this.y,
+            width: Math.max(this.width, 24),
+            height: Math.max(this.height, this.fontSize * 1.35),
+        };
+    }
+
     toJSON() {
     return {
         ...super.toJSON(),

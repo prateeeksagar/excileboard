@@ -11,7 +11,7 @@ import {
 
 const STROKE_STYLE: {
   value: StrokeStyle;
-  label: String;
+  label: string;
   icon: React.FC<{ size?: number }>;
 }[] = [
   { value: "solid", label: "Solid", icon: SolidLineIcon },
@@ -19,7 +19,7 @@ const STROKE_STYLE: {
   { value: "dotted", label: "Dotted", icon: DottedLineIcon },
 ];
 
-function StrokeStyleSelector() {
+const StrokeStyleSelector = observer(function StrokeStyleSelector() {
   const { rootStore } = useRootStore();
   const styleManager = rootStore.styleManager;
 
@@ -40,14 +40,15 @@ function StrokeStyleSelector() {
                 value == styleManager.strokeStyle ? "default" : "outline"
               }
               size={"icon-lg"}
+              title={label}
             >
-              {<Icon size={10} />}
+              <Icon size={16} />
             </Button>
           ))}
         </ButtonGroup>
       </div>
     </div>
   );
-}
+});
 
-export default observer(StrokeStyleSelector);
+export default StrokeStyleSelector;

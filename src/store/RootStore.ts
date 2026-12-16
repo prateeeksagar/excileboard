@@ -10,6 +10,8 @@ import { BoardManager } from "@/modules/excileboard/board/managers/BoardManager"
 import { BoardListManager } from "@/modules/excileboard/board/managers/BoardListManager";
 import { BoardStorageManager } from "@/modules/excileboard/board/managers/BoardStorageManager";
 import { ShortcutManager } from "@/modules/shortcuts/managers/ShortcutManager";
+import { ThemeManager } from "./ThemeManager";
+import { ToastManager } from "./ToastManager";
 
 export class RootStore {
   canvasManager: CanvasManager;
@@ -23,6 +25,8 @@ export class RootStore {
   BoardListManager: BoardListManager;
   BoardStorageManager: BoardStorageManager
   shortcutManager: ShortcutManager;
+  themeManager: ThemeManager;
+  toastManager: ToastManager;
 
   constructor() {
     this.canvasManager = new CanvasManager(this);
@@ -35,7 +39,9 @@ export class RootStore {
     this.BoardManager = new BoardManager(this);
     this.BoardListManager = new BoardListManager(this);
     this.BoardStorageManager = new BoardStorageManager(this);
-    this.shortcutManager = new ShortcutManager(this)
+    this.shortcutManager = new ShortcutManager(this);
+    this.themeManager = new ThemeManager(this);
+    this.toastManager = new ToastManager();
     makeAutoObservable(this);
   }
 }

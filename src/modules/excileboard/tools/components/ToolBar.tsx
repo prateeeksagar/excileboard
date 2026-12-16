@@ -1,36 +1,111 @@
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Kbd } from "@/components/ui/kbd";
 import { observer } from "mobx-react-lite";
 import type { TOOL_OPTION } from "../../types/tools";
-import { Diamond, Pencil, Square, Circle as CircleIcon, MousePointer2, MoveRight, Type, Minus, EraserIcon, Hand } from "lucide-react";
+import {
+  Circle as CircleIcon,
+  Diamond,
+  EraserIcon,
+  Frame,
+  Hand,
+  ImagePlus,
+  Lock,
+  Minus,
+  MousePointer2,
+  MoveRight,
+  Pencil,
+  Sparkles,
+  Square,
+  StickyNote,
+  Type,
+  Unlock,
+} from "lucide-react";
 import { useRootStore } from "@/store/RootStore";
 import { cn } from "@/lib/utils";
 
 const tools: TOOL_OPTION[] = [
-    { name: "Hand", value: "hand", icon: <Hand />, shortcut: "H" },
-    { name: "Selection", value: "select", icon: <MousePointer2 />, shortcut: 1 },
-    { name: "Rectangle", value: "rectangle", icon: <Square />, shortcut: 2 },
-    { name: "Diamond", value: "diamond", icon: <Diamond />, shortcut: 3 },
-    { name: "Circle", value: "circle", icon: <CircleIcon />, shortcut: 4 },
-    { name: "Arrow", value: "arrow", icon: <MoveRight />, shortcut: 5 },
-    { name: "Pencil", value: "pencil", icon: <Pencil />, shortcut: 6 },
-    { name: "Text", value: "text", icon: <Type />, shortcut: 7 },
-    { name: "Line", value: "line", icon: <Minus />, shortcut: 8 },
-    { name: "Eraser", value: "eraser", icon: <EraserIcon />, shortcut: 9 }
-]
+  { name: "Hand (Pan)", value: "hand", icon: <Hand className="h-4 w-4" />, shortcut: "H" },
+  { name: "Select", value: "select", icon: <MousePointer2 className="h-4 w-4" />, shortcut: 1 },
+  { name: "Rectangle", value: "rectangle", icon: <Square className="h-4 w-4" />, shortcut: 2 },
+  { name: "Diamond", value: "diamond", icon: <Diamond className="h-4 w-4" />, shortcut: 3 },
+  { name: "Circle", value: "circle", icon: <CircleIcon className="h-4 w-4" />, shortcut: 4 },
+  { name: "Arrow", value: "arrow", icon: <MoveRight className="h-4 w-4" />, shortcut: 5 },
+  { name: "Pencil", value: "pencil", icon: <Pencil className="h-4 w-4" />, shortcut: 6 },
+  { name: "Text", value: "text", icon: <Type className="h-4 w-4" />, shortcut: 7 },
+  { name: "Line", value: "line", icon: <Minus className="h-4 w-4" />, shortcut: 8 },
+  { name: "Sticky Note", value: "sticky", icon: <StickyNote className="h-4 w-4" />, shortcut: "S" },
+  { name: "Frame", value: "frame", icon: <Frame className="h-4 w-4" />, shortcut: "F" },
+  { name: "Insert Image", value: "image", icon: <ImagePlus className="h-4 w-4" />, shortcut: "I" },
+  { name: "Laser Pointer", value: "laser", icon: <Sparkles className="h-4 w-4" />, shortcut: "L" },
+  { name: "Eraser", value: "eraser", icon: <EraserIcon className="h-4 w-4" />, shortcut: 9 },
+];
 
-function Toolbar() {
-    const { rootStore } = useRootStore();
-    const { toolManager } = rootStore
-    return (
-        <div className="bg-accent p-2 flex flex-row gap-2 rounded-md shadow-xl border relative">
-            {tools.map(({ name, value, icon, shortcut }) => (
-                <div className="relative" key={name}>
-                    <Button size={"icon-lg"} variant={toolManager.activeTool == value ? "default" : "ghost"} className="hover:ring-1 font-thin" onClick={() => toolManager.setActiveTool(value)}>{icon}</Button>
-                    <div className={cn("absolute bottom-0 right-1 text-[8px] font-light", toolManager.activeTool == value && "text-primary-foreground")}>{shortcut}</div>
-                </div>
-            ))}
-        </div>
-    )
-}
+const ToolBar = observer(function ToolBar() {
+  const { rootStore } = useRootStore();
+  const { toolManager } = rootStore;
 
-export default observer(Toolbar)
+  return (
+    <div className="bg-background/95 text-foreground backdrop-blur-md p-1.5 flex flex-row items-center gap-1 rounded-xl shadow-lg border relative">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon-lg"
+            variant={toolManager.toolLocked ? "default" : "ghost"}
+            onClick={() => toolManager.toggleToolLock()}
+            className="h-9 w-9"
+          >
+            {toolManager.toolLocked ? (
+              <Lock className="h-3.5 w-3.5" />
+            ) : (
+              <Unlock className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          Keep Selected Tool Active <Kbd className="ml-1.5">Q</Kbd>
+        </TooltipContent>
+      </Tooltip>
+
+      <Separator orientation="vertical" className="h-6 mx-0.5" />
+
+      {tools.map(({ name, value, icon, shortcut }) => {
+        const isActive = toolManager.activeTool === value;
+        return (
+          <Tooltip key={value}>
+            <TooltipTrigger asChild>
+              <div className="relative">
+                <Button
+                  size="icon-lg"
+                  variant={isActive ? "default" : "ghost"}
+                  className={cn("h-9 w-9 hover:ring-1 font-thin", isActive && "shadow-xs")}
+                  onClick={() => toolManager.setActiveTool(value)}
+                >
+                  {icon}
+                </Button>
+                <span
+                  className={cn(
+                    "pointer-events-none absolute bottom-0.5 right-1 text-[8px] font-medium leading-none",
+                    isActive ? "text-primary-foreground/90" : "text-muted-foreground",
+                  )}
+                >
+                  {shortcut}
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {name} <Kbd className="ml-1.5">{shortcut}</Kbd>
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+});
+
+export default ToolBar;

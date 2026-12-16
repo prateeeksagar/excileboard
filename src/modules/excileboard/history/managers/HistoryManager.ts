@@ -70,7 +70,7 @@ export class HistoryManager {
     }
 
     get canUndo():boolean {
-       return this.past.length >= 1;
+       return this.past.length > 1;
     }
 
     get canRedo(): boolean {

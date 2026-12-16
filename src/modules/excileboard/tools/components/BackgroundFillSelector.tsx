@@ -26,7 +26,7 @@ const InstantColorOptions = [
   "#f08c00",
 ];
 
-export const COLOR_PALETTE: ColorPalette = {
+const COLOR_PALETTE: ColorPalette = {
   transparent: ["transparent"],
   black: ["#666666", "#4d4d4d", "#333333", "#1a1a1a", "#000000"],
   white: ["#ffffff", "#f5f5f5", "#e8e8e8", "#d4d4d4", "#bfbfbf"],
@@ -45,7 +45,7 @@ export const COLOR_PALETTE: ColorPalette = {
   orange: ["#FFF3E5", "#FFD9B3", "#FFBF80", "#FFA64D", "#FF8000"],
 };
 
-function BackgroundFillSelector() {
+const BackgroundFillSelector = observer(function BackgroundFillSelector() {
   const { rootStore } = useRootStore();
   const { styleManager } = rootStore;
 
@@ -61,11 +61,13 @@ function BackgroundFillSelector() {
           {InstantColorOptions.map((color) => (
             <Button
               key={color}
+              variant="outline"
               size={"icon-sm"}
               style={getTransparentShadeStyle(color)}
               className={cn(
+                "border border-border/80",
                 color == styleManager.fillColor &&
-                  "ring ring-primary ring-offset-1",
+                  "ring-2 ring-primary ring-offset-1 ring-offset-background",
                 getTransparentShadeClass(color),
               )}
               onClick={() => handleBackgroundSelection(color)}
@@ -77,9 +79,13 @@ function BackgroundFillSelector() {
         <Popover>
           <PopoverTrigger asChild>
             <Button
+              variant="outline"
               size={"icon-sm"}
               style={getTransparentShadeStyle(styleManager.fillColor)}
-              className={cn(getTransparentShadeClass(styleManager.fillColor))}
+              className={cn(
+                "border border-border/80",
+                getTransparentShadeClass(styleManager.fillColor),
+              )}
             ></Button>
           </PopoverTrigger>
           <PopoverContent
@@ -96,11 +102,13 @@ function BackgroundFillSelector() {
                     {shades.map((shade, index) => (
                       <Button
                         key={`${shade}-${index}`}
+                        variant="outline"
                         size={"icon-sm"}
                         style={getTransparentShadeStyle(shade)}
                         className={cn(
+                          "border border-border/60",
                           shade == styleManager.fillColor &&
-                            "ring ring-primary ring-offset-1",
+                            "ring-2 ring-primary ring-offset-1 ring-offset-background",
                           getTransparentShadeClass(shade),
                         )}
                         onClick={() => handleBackgroundSelection(shade)}
@@ -115,6 +123,6 @@ function BackgroundFillSelector() {
       </div>
     </div>
   );
-}
+});
 
-export default observer(BackgroundFillSelector);
+export default BackgroundFillSelector;

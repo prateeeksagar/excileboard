@@ -10,27 +10,34 @@ import { useRootStore } from "@/store/RootStore";
 import FontSizeSelector from "../tools/components/FontSizeSelector";
 import FontFamilySelector from "../tools/components/FontFamilySelector";
 import TextAlignSelector from "../tools/components/TextAlignSelector";
+import StickyColorSelector from "../tools/components/StickyColorSelector";
+import ArrowheadSelector from "../tools/components/ArrowheadSelector";
+import SelectionActionsPanel from "../tools/components/SelectionActionsPanel";
 
-function ToolControls() {
+const ToolControls = observer(function ToolControls() {
   const { rootStore } = useRootStore();
   const sidebarAccess = rootStore.toolManager.sidebarToolControlAccess();
-  return (
-    <>
-      {!sidebarAccess.isHandActive ? (
-        <ScrollArea className="w-50 h-[80vh] rounded-md border shadow-sm p-2">
-          {sidebarAccess.showStroke && <StrokeSelector />}
-          {sidebarAccess.showBackground && <BackgroundFillSelector />}
-          {sidebarAccess.showStrokeWidth && <StrokWidthSelector />}
-          {sidebarAccess.showStrokeStyle && <StrokeStyleSelector />}
-          {sidebarAccess.showEdges && <CornorRadiusSelector />}
-          {sidebarAccess.showOpacity && <OpacitySelector />}
-          {sidebarAccess.showFontSize && <FontSizeSelector/>}
-          {sidebarAccess.showFontFamily && <FontFamilySelector/>}
-          {sidebarAccess.showTextAlign && <TextAlignSelector/>}
-        </ScrollArea>
-      ) : null}
-    </>
-  );
-}
 
-export default observer(ToolControls);
+  if (sidebarAccess.isHandActive && !sidebarAccess.hasSelection) {
+    return null;
+  }
+
+  return (
+    <ScrollArea className="w-52 max-h-[78vh] rounded-xl border bg-background/95 text-foreground backdrop-blur-md shadow-lg p-2">
+      {sidebarAccess.showStroke && <StrokeSelector />}
+      {sidebarAccess.showBackground && <BackgroundFillSelector />}
+      {sidebarAccess.showStickyColors && <StickyColorSelector />}
+      {sidebarAccess.showStrokeWidth && <StrokWidthSelector />}
+      {sidebarAccess.showStrokeStyle && <StrokeStyleSelector />}
+      {sidebarAccess.showArrowheads && <ArrowheadSelector />}
+      {sidebarAccess.showEdges && <CornorRadiusSelector />}
+      {sidebarAccess.showFontSize && <FontSizeSelector />}
+      {sidebarAccess.showFontFamily && <FontFamilySelector />}
+      {sidebarAccess.showTextAlign && <TextAlignSelector />}
+      {sidebarAccess.showOpacity && <OpacitySelector />}
+      {sidebarAccess.hasSelection && <SelectionActionsPanel />}
+    </ScrollArea>
+  );
+});
+
+export default ToolControls;

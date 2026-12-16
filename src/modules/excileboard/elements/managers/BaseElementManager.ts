@@ -45,6 +45,8 @@ export abstract class BaseElementManager {
   fontFamily: string;
   fontSize: number;
   textAlign: "left" | "center" | "right";
+  locked: boolean = false;
+  label: string = "";
 
   constructor(
     x: number,
@@ -86,6 +88,8 @@ export abstract class BaseElementManager {
       fontFamily: observable,
       fontSize: observable,
       textAlign: observable,
+      locked: observable,
+      label: observable,
     });
   }
 
@@ -98,8 +102,18 @@ export abstract class BaseElementManager {
     this.y += dy;
   }
 
+  /** Axis-aligned scene bounding box used for alignment, distribution, and fit-to-content. */
+  getBounds(): { x: number; y: number; width: number; height: number } {
+    return {
+      x: this.x,
+      y: this.y,
+      width: Math.max(0, this.width),
+      height: Math.max(0, this.height),
+    };
+  }
+
   // BaseElementManager.ts
-  toJSON(): Record<string, any> {
+  toJSON(): Record<string, unknown> {
     return {
       type: this.type,
       id: this.id,
@@ -117,6 +131,8 @@ export abstract class BaseElementManager {
       fontFamily: this.fontFamily,
       fontSize: this.fontSize,
       textAlign: this.textAlign,
+      locked: this.locked,
+      label: this.label,
     };
   }
 }

@@ -6,19 +6,26 @@ export class EraserManager {
     root: RootStore;
     isErasing: boolean = false;
     erasedIds: Set<string> = new Set();   // elements already fading out (skip re-hits)
+    private pendingAnimations = 0;
+    private erasedDuringStroke = false;
 
     constructor(root: RootStore) {
-        this.root = root
+        this.root = root;
         makeAutoObservable(this, { root: false });
     }
 
     startErasing() {
         this.isErasing = true;
         this.erasedIds.clear();
+        this.erasedDuringStroke = false;
     }
 
     stopErasing() {
         this.isErasing = false;
+        if (this.erasedDuringStroke && this.pendingAnimations === 0) {
+            this.root.historyManager.snapshot();
+            this.erasedDuringStroke = false;
+        }
     }
 
     eraseAtPoint(x: number, y: number) {
@@ -33,8 +40,11 @@ export class EraserManager {
             const obj = objects[i];
             const id = (obj as FabricObject & { elementId?: string }).elementId;
             if (!id || this.erasedIds.has(id)) continue;   // skip ones already fading out
+            const el = this.root.elementManager.get(id);
+            if (!el || el.locked) continue;
             if (obj.containsPoint(point)) {
                 this.erasedIds.add(id);
+                this.erasedDuringStroke = true;
                 this.animateErase(obj, id);
                 return;   // one element per contact point
             }
@@ -44,12 +54,20 @@ export class EraserManager {
     // Fade the fabric object out, then drop the model (sync() removes the object + its watcher).
     private animateErase(obj: FabricObject, id: string) {
         const canvas = this.root.canvasManager.canvas;
+        this.pendingAnimations++;
         obj.animate(
             { opacity: 0 },
             {
                 duration: 180,
                 onChange: () => canvas?.requestRenderAll(),
-                onComplete: () => this.root.elementManager.removeById(id),
+                onComplete: () => {
+                    this.root.elementManager.removeById(id);
+                    this.pendingAnimations = Math.max(0, this.pendingAnimations - 1);
+                    if (!this.isErasing && this.pendingAnimations === 0 && this.erasedDuringStroke) {
+                        this.erasedDuringStroke = false;
+                        this.root.historyManager.snapshot();
+                    }
+                },
             },
         );
     }

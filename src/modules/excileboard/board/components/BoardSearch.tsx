@@ -11,9 +11,34 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { Search, Plus, FileText } from "lucide-react";
+import {
+  Copy,
+  Download,
+  EyeOff,
+  FileCode2,
+  FileText,
+  Grid,
+  Home,
+  Lock,
+  Magnet,
+  Maximize2,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+} from "lucide-react";
 
-function BoardSearch() {
+interface BoardSearchProps {
+  inBoard?: boolean;
+  onOpenExport?: () => void;
+  onOpenFind?: () => void;
+}
+
+const BoardSearch = observer(function BoardSearch({
+  inBoard = false,
+  onOpenExport,
+  onOpenFind,
+}: BoardSearchProps) {
   const [open, setOpen] = React.useState(false);
   const { rootStore } = useRootStore();
   const navigate = useNavigate();
@@ -22,7 +47,7 @@ function BoardSearch() {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen((open) => !open);
+        setOpen((prev) => !prev);
       }
     };
     document.addEventListener("keydown", down);
@@ -46,12 +71,14 @@ function BoardSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground border rounded-full bg-input/20 hover:bg-input/30 hover:text-foreground transition-all duration-200 cursor-pointer select-none w-10 md:w-48 h-8 justify-center md:justify-between focus:outline-none focus:ring-1 focus:ring-ring"
-        title="Search boards (⌘K)"
+        className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground border rounded-full bg-background/90 backdrop-blur-md hover:bg-accent hover:text-foreground transition-all duration-200 cursor-pointer select-none w-10 md:w-52 h-9 justify-center md:justify-between focus:outline-none focus:ring-1 focus:ring-ring shadow-sm"
+        title="Search boards & commands (⌘K)"
       >
         <span className="flex items-center gap-1.5">
           <Search className="h-3.5 w-3.5 shrink-0" />
-          <span className="hidden md:inline">Search boards...</span>
+          <span className="hidden md:inline">
+            {inBoard ? "Search or command..." : "Search boards..."}
+          </span>
         </span>
         <kbd className="hidden md:inline-flex pointer-events-none h-4.5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[9px] font-medium text-muted-foreground opacity-100">
           <span className="text-[10px]">⌘</span>K
@@ -59,16 +86,150 @@ function BoardSearch() {
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Type a board name or command..." />
+        <CommandInput placeholder="Search boards or run a command..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
-          
+
           <CommandGroup heading="Actions">
             <CommandItem onSelect={handleCreateBoard} className="cursor-pointer">
               <Plus className="mr-2 h-3.5 w-3.5 text-primary" />
               <span>Create New Drawing Board</span>
             </CommandItem>
+            <CommandItem
+              onSelect={() => {
+                setOpen(false);
+                rootStore.themeManager.toggleTheme();
+              }}
+              className="cursor-pointer"
+            >
+              {rootStore.themeManager.isDark ? (
+                <Sun className="mr-2 h-3.5 w-3.5" />
+              ) : (
+                <Moon className="mr-2 h-3.5 w-3.5" />
+              )}
+              <span>
+                Switch to {rootStore.themeManager.isDark ? "Light" : "Dark"} Theme
+              </span>
+            </CommandItem>
           </CommandGroup>
+
+          {inBoard && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="Canvas Commands">
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    onOpenFind?.();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Search className="mr-2 h-3.5 w-3.5" />
+                  <span>Find Text on Board (Ctrl+F)</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    onOpenExport?.();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Download className="mr-2 h-3.5 w-3.5" />
+                  <span>Export PNG / SVG / JSON...</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    void rootStore.BoardManager.copyPNGToClipboard({ scale: 2 });
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Copy className="mr-2 h-3.5 w-3.5" />
+                  <span>Copy Board as PNG</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.BoardManager.downloadSVG();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <FileCode2 className="mr-2 h-3.5 w-3.5" />
+                  <span>Download SVG</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.canvasManager.fitToContent();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Maximize2 className="mr-2 h-3.5 w-3.5" />
+                  <span>Fit Content to Screen (Shift+1)</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.canvasManager.gridManager.cycleGridMode();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Grid className="mr-2 h-3.5 w-3.5" />
+                  <span>
+                    Cycle Grid Mode (Current: {rootStore.canvasManager.gridManager.gridMode})
+                  </span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.canvasManager.gridManager.toggleSnapToGrid();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Magnet className="mr-2 h-3.5 w-3.5" />
+                  <span>
+                    {rootStore.canvasManager.gridManager.snapToGrid
+                      ? "Disable Snap to Grid"
+                      : "Enable Snap to Grid"}
+                  </span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.toolManager.toggleToolLock();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Lock className="mr-2 h-3.5 w-3.5" />
+                  <span>
+                    {rootStore.toolManager.toolLocked
+                      ? "Unlock Active Tool"
+                      : "Keep Active Tool Locked (Q)"}
+                  </span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.toggleZenMode();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <EyeOff className="mr-2 h-3.5 w-3.5" />
+                  <span>Toggle Zen Mode (Alt+Z)</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    void rootStore.BoardManager.saveNow().then(() => navigate("/"));
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Home className="mr-2 h-3.5 w-3.5" />
+                  <span>Back to Home</span>
+                </CommandItem>
+              </CommandGroup>
+            </>
+          )}
 
           {boards.length > 0 && (
             <>
@@ -97,6 +258,6 @@ function BoardSearch() {
       </CommandDialog>
     </>
   );
-}
+});
 
-export default observer(BoardSearch);
+export default BoardSearch;

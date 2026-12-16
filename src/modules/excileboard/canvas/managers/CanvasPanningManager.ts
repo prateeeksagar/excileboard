@@ -106,4 +106,21 @@ export class CanvasPanningManager {
         this.scrollX = scrollX;
         this.scrollY = scrollY;
     }
+
+    syncFromViewport(): void {
+        const canvas = this.getCanvas();
+        const vpt = canvas?.viewportTransform;
+        if (!vpt) return;
+        this.scrollX = vpt[4];
+        this.scrollY = vpt[5];
+    }
+
+    panToSceneCenter(sceneX: number, sceneY: number): void {
+        const canvas = this.getCanvas();
+        if (!canvas) return;
+        const zoom = canvas.getZoom() || 1;
+        const cw = canvas.getWidth();
+        const ch = canvas.getHeight();
+        this.setScroll(cw / 2 - sceneX * zoom, ch / 2 - sceneY * zoom);
+    }
 }

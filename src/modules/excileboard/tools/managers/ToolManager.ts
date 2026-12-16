@@ -1,4 +1,4 @@
-import {  makeAutoObservable } from "mobx";
+import { makeAutoObservable } from "mobx";
 import type { RootStore } from "@/store/RootStore";
 import type { ToolType } from "../../types/tools";
 import type { ElementType } from "../../types/element";
@@ -6,6 +6,10 @@ import type { BaseElementManager } from "../../elements/managers/BaseElementMana
 import { ElementFactoryManager } from "../../elements/managers/ElementFactoryManager";
 import type { TextElementManager } from "../../elements/managers/TextElementManager";
 import type { ArrowElementManager } from "../../elements/managers/ArrowElementManager";
+import type { LineElementManager } from "../../elements/managers/LineElementManager";
+import type { StickyElementManager } from "../../elements/managers/StickyElementManager";
+import { DEFAULT_STICKY_COLOR } from "../../elements/managers/StickyElementManager";
+import type { FrameElementManager } from "../../elements/managers/FrameElementManager";
 
 const TOOL_TO_ELEMENT: Partial<Record<ToolType, ElementType>> = {
     rectangle: "rectangle",
@@ -14,42 +18,72 @@ const TOOL_TO_ELEMENT: Partial<Record<ToolType, ElementType>> = {
     diamond: "diamond",
     text: "text",
     line: "line",
-    pencil: "draw"
+    pencil: "draw",
+    sticky: "sticky",
+    frame: "frame",
 };
 
 export interface SidebarControlsTools {
   showStroke:       boolean;
   showBackground:   boolean;
+  showStickyColors: boolean;
   showStrokeWidth:  boolean;
   showStrokeStyle:  boolean;
+  showArrowheads:   boolean;
   showEdges:        boolean;
   showFontSize:     boolean;
   showFontFamily:   boolean;
   showOpacity:      boolean;
-  isHandActive: boolean;
-  showTextAlign: boolean
+  isHandActive:     boolean;
+  showTextAlign:    boolean;
+  hasSelection:     boolean;
 }
-
 
 export class ToolManager {
   activeTool: ToolType = "select";
+  toolLocked: boolean = false;
   private draft: BaseElementManager | null = null;   // element being dragged out
   private startX = 0;
   private startY = 0;
-  readonly root: RootStore
+  private imagePickerHandler: (() => void) | null = null;
+  readonly root: RootStore;
 
   constructor(root: RootStore) {
     this.root = root;
-    makeAutoObservable(this, { root: false } ,{ autoBind: true });
+    makeAutoObservable(this, { root: false }, { autoBind: true });
   }
 
   setActiveTool(tool: ToolType) {
+    if (tool === "image") {
+      this.imagePickerHandler?.();
+      return;
+    }
     this.activeTool = tool;
   }
 
+  registerImagePicker(handler: (() => void) | null) {
+    this.imagePickerHandler = handler;
+  }
 
+  toggleToolLock() {
+    this.toolLocked = !this.toolLocked;
+  }
 
-  onPointerDown(x:number, y:number) {
+  private finishToolPlacement() {
+    if (!this.toolLocked) {
+      this.setActiveTool("select");
+    }
+  }
+
+  private snapValue(val: number): number {
+    return this.root.canvasManager.gridManager.snapValue(val);
+  }
+
+  onPointerDown(x: number, y: number) {
+    if (this.activeTool === "laser") {
+      this.root.canvasManager.laserManager.start(x, y);
+      return;
+    }
 
     // Eraser: delete whatever the cursor is over, and keep deleting while dragging.
     if (this.activeTool === "eraser") {
@@ -59,116 +93,329 @@ export class ToolManager {
     }
 
     const elementType = TOOL_TO_ELEMENT[this.activeTool];
-    if (!elementType) return;                 // hand / eraser / pencil handled elsewhere
+    if (!elementType) return;
+
+    const sx = this.snapValue(x);
+    const sy = this.snapValue(y);
 
     if (elementType === "text") {
-      const el = ElementFactoryManager.create("text", x, y, 0, 0, this.root.styleManager.currentDefaults) as TextElementManager;
+      const el = ElementFactoryManager.create(
+        "text",
+        sx,
+        sy,
+        0,
+        0,
+        this.root.styleManager.currentDefaults,
+      ) as TextElementManager;
       this.root.elementManager.add(el);
+      el.enterTextEditing();
+      this.finishToolPlacement();
+      return;
+    }
 
-      // ✅ Element owns editing state — NOT FabricSyncManager
-      (el as TextElementManager).enterTextEditing();
-      this.setActiveTool("select");
+    if (elementType === "sticky") {
+      this.startX = sx;
+      this.startY = sy;
+      const defaults = this.root.styleManager.currentDefaults;
+      const stickyStyle = {
+        ...defaults,
+        fillColor:
+          defaults.fillColor && defaults.fillColor !== "transparent"
+            ? defaults.fillColor
+            : DEFAULT_STICKY_COLOR,
+      };
+      const sticky = ElementFactoryManager.create(
+        "sticky",
+        sx,
+        sy,
+        1,
+        1,
+        stickyStyle,
+      ) as StickyElementManager;
+      this.draft = sticky;
+      this.root.elementManager.add(sticky);
+      return;
+    }
+
+    if (elementType === "frame") {
+      this.startX = sx;
+      this.startY = sy;
+      const frame = ElementFactoryManager.create("frame", sx, sy, 1, 1, {
+        strokeColor: "#64748b",
+        fillColor: "rgba(148, 163, 184, 0.06)",
+        strokeStyle: "dashed",
+        strokeWidth: 2,
+        cornorRadius: 12,
+      }) as FrameElementManager;
+      this.draft = frame;
+      this.root.elementManager.addToBack(frame);
       return;
     }
 
     if (elementType === "arrow") {
-      this.startX = x;
-      this.startY = y;
-      const arrow = ElementFactoryManager.create("arrow", x, y, 0, 0, this.root.styleManager.currentDefaults) as ArrowElementManager;
-      // bind the start to whatever shape is under the click (if any)
-      arrow.setStartBinding(this.root.canvasManager.fabricSyncManager.elementIdAt(x, y));
+      this.startX = sx;
+      this.startY = sy;
+      const arrow = ElementFactoryManager.create(
+        "arrow",
+        sx,
+        sy,
+        0,
+        0,
+        this.root.styleManager.currentDefaults,
+      ) as ArrowElementManager;
+      arrow.startArrowhead = this.root.styleManager.startArrowhead;
+      arrow.endArrowhead = this.root.styleManager.endArrowhead;
+      arrow.routing = this.root.styleManager.arrowRouting;
+      arrow.setStartBinding(
+        this.root.canvasManager.fabricSyncManager.elementIdAt(x, y),
+      );
       this.draft = arrow;
       this.root.elementManager.add(arrow);
       return;
     }
 
-    this.startX = x;
-    this.startY = y;
-    this.draft = ElementFactoryManager.create(elementType, x, y, 0, 0, this.root.styleManager.currentDefaults);
-    this.root.elementManager.add(this.draft);       // observable collection; sync layer draws it
+    if (elementType === "line") {
+      this.startX = sx;
+      this.startY = sy;
+      const line = ElementFactoryManager.create(
+        "line",
+        sx,
+        sy,
+        0,
+        0,
+        this.root.styleManager.currentDefaults,
+      ) as LineElementManager;
+      this.draft = line;
+      this.root.elementManager.add(line);
+      return;
+    }
+
+    this.startX = sx;
+    this.startY = sy;
+    this.draft = ElementFactoryManager.create(
+      elementType,
+      sx,
+      sy,
+      0,
+      0,
+      this.root.styleManager.currentDefaults,
+    );
+    this.root.elementManager.add(this.draft);
   }
 
-  onPointerMove(x: number, y:number) {
+  onPointerMove(x: number, y: number) {
+    if (this.activeTool === "laser") {
+      this.root.canvasManager.laserManager.move(x, y);
+      return;
+    }
 
     if (this.activeTool === "eraser") {
-      this.root.eraserManager.eraseAtPoint(x, y);   // no-ops unless a drag is in progress
+      this.root.eraserManager.eraseAtPoint(x, y);
       return;
     }
 
     if (!this.draft) return;
 
-    // Arrow: drag moves the end point (direction matters, so no min/abs bbox).
+    const sx = this.snapValue(x);
+    const sy = this.snapValue(y);
+
     if (this.draft.type === "arrow") {
-      (this.draft as ArrowElementManager).setEnd(x, y);
+      (this.draft as ArrowElementManager).setEnd(sx, sy);
+      return;
+    }
+
+    if (this.draft.type === "line") {
+      (this.draft as LineElementManager).setEnd(sx, sy);
       return;
     }
 
     this.draft.update({
-      x: Math.min(x, this.startX),
-      y: Math.min(y, this.startY),
-      width: Math.abs(x - this.startX),
-      height: Math.abs(y - this.startY),
+      x: Math.min(sx, this.startX),
+      y: Math.min(sy, this.startY),
+      width: Math.abs(sx - this.startX),
+      height: Math.abs(sy - this.startY),
     });
   }
 
   onPointerUp() {
+    if (this.activeTool === "laser") {
+      this.root.canvasManager.laserManager.end();
+      return;
+    }
 
     if (this.activeTool === "eraser") {
-      this.root.eraserManager.stopErasing();   // stay on the eraser tool (Excalidraw keeps it active)
+      this.root.eraserManager.stopErasing();
       return;
     }
 
     if (!this.draft) return;
 
-    // Arrow: bind the end to a shape under the tip, discard if it's just a click.
     if (this.draft.type === "arrow") {
       const a = this.draft as ArrowElementManager;
-      a.setEndBinding(this.root.canvasManager.fabricSyncManager.elementIdAt(a.x2, a.y2, a.id));
+      a.setEndBinding(
+        this.root.canvasManager.fabricSyncManager.elementIdAt(a.x2, a.y2, a.id),
+      );
       if (Math.hypot(a.x2 - a.x1, a.y2 - a.y1) < 4) {
         this.root.elementManager.remove(a);
+      } else {
+        this.root.historyManager.snapshot();
       }
       this.draft = null;
-      this.setActiveTool("select");
+      this.finishToolPlacement();
+      return;
+    }
+
+    if (this.draft.type === "line") {
+      const l = this.draft as LineElementManager;
+      if (Math.hypot(l.x2 - l.x1, l.y2 - l.y1) < 4) {
+        this.root.elementManager.remove(l);
+      } else {
+        this.root.historyManager.snapshot();
+      }
+      this.draft = null;
+      this.finishToolPlacement();
+      return;
+    }
+
+    if (this.draft.type === "frame") {
+      const frame = this.draft as FrameElementManager;
+      if (frame.width < 40 && frame.height < 40) {
+        frame.update({
+          x: this.startX - 210,
+          y: this.startY - 150,
+          width: 420,
+          height: 300,
+        });
+      } else {
+        frame.update({
+          width: Math.max(frame.width, 140),
+          height: Math.max(frame.height, 100),
+        });
+      }
+      this.draft = null;
+      this.finishToolPlacement();
+      this.root.historyManager.snapshot();
+      return;
+    }
+
+    if (this.draft.type === "sticky") {
+      const sticky = this.draft as StickyElementManager;
+      if (sticky.width < 40 && sticky.height < 40) {
+        sticky.update({
+          x: this.startX - 100,
+          y: this.startY - 90,
+          width: 200,
+          height: 180,
+        });
+      } else {
+        sticky.update({
+          width: Math.max(sticky.width, 140),
+          height: Math.max(sticky.height, 120),
+        });
+      }
+      sticky.enterTextEditing();
+      this.draft = null;
+      this.finishToolPlacement();
+      this.root.historyManager.snapshot();
       return;
     }
 
     // discard zero-size accidental clicks
     if (this.draft.width < 2 && this.draft.height < 2) {
       this.root.elementManager.remove(this.draft);
+    } else {
+      this.root.historyManager.snapshot();
     }
     this.draft = null;
-    this.setActiveTool("select");   // optional: snap back to select after placing
-    this.root.historyManager.snapshot();
-
+    this.finishToolPlacement();
   }
 
-  sidebarToolControlAccess():SidebarControlsTools {
-
-    // determine selected element or selected tool
+  sidebarToolControlAccess(): SidebarControlsTools {
+    const hasSelection = this.root.selectionManager.hasSelection;
     const selected = this.root.selectionManager.selectedElements[0];
     const type = selected?.type ?? this.activeTool ?? null;
 
-    if(!type || type == "select" || type == "hand" || type == "eraser") {
-      // hand tool or select tool
+    if (
+      !type ||
+      type === "select" ||
+      type === "hand" ||
+      type === "eraser" ||
+      type === "laser"
+    ) {
       return {
-        showStroke: false, showBackground: false, showStrokeWidth: false,
-        showStrokeStyle: false, showEdges: false, showFontSize: false,
-        showFontFamily: false, showOpacity: false, isHandActive: true, showTextAlign: false
+        showStroke: false,
+        showBackground: false,
+        showStickyColors: false,
+        showStrokeWidth: false,
+        showStrokeStyle: false,
+        showArrowheads: false,
+        showEdges: false,
+        showFontSize: false,
+        showFontFamily: false,
+        showOpacity: false,
+        isHandActive: !hasSelection,
+        showTextAlign: false,
+        hasSelection,
       };
     }
 
-    return {
-        showStroke:      true,
-        showBackground:  type !== "text" && type !== "line" && type !== "arrow" && type !== "pencil",
-        showStrokeWidth: type !== "text",
-        showStrokeStyle: type !== "text",
-        showEdges:       type === "rectangle" || type === "diamond",
-        showFontSize:    type === "text",
-        showFontFamily:  type === "text",
-        showOpacity:     true,  // always show
+    if (type === "image") {
+      return {
+        showStroke: false,
+        showBackground: false,
+        showStickyColors: false,
+        showStrokeWidth: false,
+        showStrokeStyle: false,
+        showArrowheads: false,
+        showEdges: false,
+        showFontSize: false,
+        showFontFamily: false,
+        showOpacity: true,
         isHandActive: false,
-        showTextAlign: type === "text"
+        showTextAlign: false,
+        hasSelection,
+      };
     }
-  }
 
+    if (type === "sticky") {
+      return {
+        showStroke: true,
+        showBackground: false,
+        showStickyColors: true,
+        showStrokeWidth: false,
+        showStrokeStyle: false,
+        showArrowheads: false,
+        showEdges: false,
+        showFontSize: true,
+        showFontFamily: true,
+        showOpacity: true,
+        isHandActive: false,
+        showTextAlign: true,
+        hasSelection,
+      };
+    }
+
+    const hasLabel = Boolean(selected?.label?.trim());
+
+    return {
+      showStroke: true,
+      showBackground:
+        type !== "text" &&
+        type !== "line" &&
+        type !== "arrow" &&
+        type !== "pencil" &&
+        type !== "draw",
+      showStickyColors: false,
+      showStrokeWidth: type !== "text",
+      showStrokeStyle: type !== "text",
+      showArrowheads: type === "arrow",
+      showEdges: type === "rectangle" || type === "diamond" || type === "frame",
+      showFontSize: type === "text" || hasLabel,
+      showFontFamily: type === "text" || hasLabel,
+      showOpacity: true,
+      isHandActive: false,
+      showTextAlign: type === "text",
+      hasSelection,
+    };
+  }
 }

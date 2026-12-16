@@ -21,7 +21,7 @@ const InstantColorOptions = [
   "#f08c00",
 ];
 
-export const COLOR_PALETTE: ColorPalette = {
+const COLOR_PALETTE: ColorPalette = {
   transparent: ["transparent"],
   black: ["#666666", "#4d4d4d", "#333333", "#1a1a1a", "#000000"],
   white: ["#ffffff", "#f5f5f5", "#e8e8e8", "#d4d4d4", "#bfbfbf"],
@@ -40,12 +40,17 @@ export const COLOR_PALETTE: ColorPalette = {
   orange: ["#FFF3E5", "#FFD9B3", "#FFBF80", "#FFA64D", "#FF8000"],
 };
 
-function StrokeSelector() {
+const StrokeSelector = observer(function StrokeSelector() {
   const { rootStore } = useRootStore();
-  const { styleManager } = rootStore;
+  const { styleManager, themeManager } = rootStore;
+
+  const instantOptions = [
+    themeManager.isDark ? "#f1f5f9" : "#1e1e1e",
+    ...InstantColorOptions.slice(1),
+  ];
 
   const handleStrokeSelection = (color: string) => {
-      styleManager.setStrokeColor(color);
+    styleManager.setStrokeColor(color);
   };
 
   return (
@@ -53,16 +58,18 @@ function StrokeSelector() {
       <span className="text-xs text-start w-full">Stroke</span>
       <div className="flex flex-row gap-2">
         <div className="flex flex-row gap-0.5">
-          {InstantColorOptions.map((color) => (
+          {instantOptions.map((color) => (
             <Button
               key={color}
+              variant="outline"
               size={"icon-sm"}
               style={getTransparentShadeStyle(color)}
-            className={cn(
+              className={cn(
+                "border border-border/80",
                 color == styleManager.strokeColor &&
-                "ring ring-primary ring-offset-1",
+                  "ring-2 ring-primary ring-offset-1 ring-offset-background",
                 getTransparentShadeClass(color),
-            )}
+              )}
               onClick={() => handleStrokeSelection(color)}
             ></Button>
           ))}
@@ -72,9 +79,13 @@ function StrokeSelector() {
         <Popover>
           <PopoverTrigger asChild>
             <Button
+              variant="outline"
               size={"icon-sm"}
               style={getTransparentShadeStyle(styleManager.strokeColor)}
-              className={cn(getTransparentShadeClass(styleManager.strokeColor))}
+              className={cn(
+                "border border-border/80",
+                getTransparentShadeClass(styleManager.strokeColor),
+              )}
             ></Button>
           </PopoverTrigger>
           <PopoverContent
@@ -91,11 +102,13 @@ function StrokeSelector() {
                     {shades.map((shade, index) => (
                       <Button
                         key={`${shade}-${index}`}
+                        variant="outline"
                         size={"icon-sm"}
                         style={getTransparentShadeStyle(shade)}
                         className={cn(
+                          "border border-border/60",
                           shade == styleManager.strokeColor &&
-                            "ring ring-primary ring-offset-1",
+                            "ring-2 ring-primary ring-offset-1 ring-offset-background",
                           getTransparentShadeClass(shade),
                         )}
                         onClick={() => handleStrokeSelection(shade)}
@@ -110,6 +123,6 @@ function StrokeSelector() {
       </div>
     </div>
   );
-}
+});
 
-export default observer(StrokeSelector);
+export default StrokeSelector;
