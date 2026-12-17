@@ -65,6 +65,11 @@ export class GridAndGuidesManager {
     if (!this.smartGuidesEnabled) this.clearGuides();
   }
 
+  setGridSize(size: number) {
+    this.gridSize = Math.max(5, Math.min(80, size));
+    this.root.canvasManager.canvas?.requestRenderAll();
+  }
+
   snapValue(value: number): number {
     if (!this.snapToGrid) return value;
     return Math.round(value / this.gridSize) * this.gridSize;

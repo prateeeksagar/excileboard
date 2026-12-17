@@ -7,6 +7,9 @@ export interface BoardMeta {
     updatedAt: number;
     thumbnail?: string;   // base64 preview (optional)
     elementCount?: number;
+    starred?: boolean;
+    tags?: string[];
+    deletedAt?: number | null;
 }
 
 export interface BoardData extends BoardMeta {

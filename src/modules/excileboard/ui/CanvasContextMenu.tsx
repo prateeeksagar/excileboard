@@ -6,17 +6,26 @@ import {
   ArrowDownToLine,
   ArrowUp,
   ArrowUpToLine,
+  BookmarkPlus,
   CheckSquare,
   ClipboardPaste,
   Copy,
+  Crop,
+  FlipHorizontal2,
+  FlipVertical2,
   Grid,
+  Group,
   Image,
   LayoutGrid,
+  Link2,
   Lock,
   Maximize2,
+  Paintbrush,
+  PaintBucket,
   Scissors,
   Trash2,
   Type,
+  Ungroup,
   Unlock,
 } from "lucide-react";
 
@@ -31,14 +40,18 @@ export interface ContextMenuState {
 interface CanvasContextMenuProps {
   menu: ContextMenuState;
   onClose: () => void;
+  onOpenLink?: (elementId: string) => void;
+  onOpenCrop?: (elementId: string) => void;
 }
 
 const CanvasContextMenu = observer(function CanvasContextMenu({
   menu,
   onClose,
+  onOpenLink,
+  onOpenCrop,
 }: CanvasContextMenuProps) {
   const { rootStore } = useRootStore();
-  const { selectionManager, canvasManager, BoardManager, elementManager } =
+  const { selectionManager, canvasManager, BoardManager, elementManager, styleManager } =
     rootStore;
 
   useEffect(() => {
@@ -98,6 +111,24 @@ const CanvasContextMenu = observer(function CanvasContextMenu({
               <span>{single.label ? "Edit Label" : "Add Label"}</span>
             </button>
           )}
+          {single && (
+            <button
+              onClick={() => run(() => onOpenLink?.(single.id))}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              <span>{single.link ? "Edit Link" : "Attach Link"}</span>
+            </button>
+          )}
+          {single?.type === "image" && (
+            <button
+              onClick={() => run(() => onOpenCrop?.(single.id))}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+            >
+              <Crop className="h-3.5 w-3.5" />
+              <span>Crop Image</span>
+            </button>
+          )}
           <button
             onClick={() =>
               run(() => {
@@ -141,6 +172,76 @@ const CanvasContextMenu = observer(function CanvasContextMenu({
             >
               <LayoutGrid className="h-3.5 w-3.5" />
               <span>Tidy Up Grid</span>
+            </button>
+          )}
+
+          {selectionManager.canGroup && (
+            <button
+              onClick={() => run(() => selectionManager.groupSelected())}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Group className="h-3.5 w-3.5" />
+                Group
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">⌘G</span>
+            </button>
+          )}
+
+          {selectionManager.canUngroup && (
+            <button
+              onClick={() => run(() => selectionManager.ungroupSelected())}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Ungroup className="h-3.5 w-3.5" />
+                Ungroup
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">⌘⇧G</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => run(() => selectionManager.flipSelected("horizontal"))}
+            className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <FlipHorizontal2 className="h-3.5 w-3.5" />
+              Flip Horizontal
+            </span>
+            <span className="text-[10px] text-muted-foreground font-mono">⇧H</span>
+          </button>
+          <button
+            onClick={() => run(() => selectionManager.flipSelected("vertical"))}
+            className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <FlipVertical2 className="h-3.5 w-3.5" />
+              Flip Vertical
+            </span>
+            <span className="text-[10px] text-muted-foreground font-mono">⇧V</span>
+          </button>
+
+          <button
+            onClick={() => run(() => styleManager.copyStyleFromSelected())}
+            className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <Paintbrush className="h-3.5 w-3.5" />
+              Copy Style
+            </span>
+            <span className="text-[10px] text-muted-foreground font-mono">⌘⌥C</span>
+          </button>
+          {styleManager.copiedStyle && (
+            <button
+              onClick={() => run(() => styleManager.pasteStyleToSelected())}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <PaintBucket className="h-3.5 w-3.5" />
+                Paste Style
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">⌘⌥V</span>
             </button>
           )}
 
@@ -188,6 +289,14 @@ const CanvasContextMenu = observer(function CanvasContextMenu({
           </button>
 
           <div className="my-1 h-px bg-border/60" />
+
+          <button
+            onClick={() => run(() => rootStore.shapeLibraryManager.saveSelectionAsItem())}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground cursor-pointer"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5" />
+            <span>Save to Shape Library</span>
+          </button>
 
           <button
             onClick={() => run(() => selectionManager.toggleLockSelected())}

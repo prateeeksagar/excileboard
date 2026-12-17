@@ -23,27 +23,45 @@ const ExportDialog = observer(function ExportDialog({
   const [scale, setScale] = useState<number>(2);
   const [includeBackground, setIncludeBackground] = useState(true);
   const [selectionOnly, setSelectionOnly] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [embedScene, setEmbedScene] = useState(true);
+  const [frameId, setFrameId] = useState<string>("");
   const [copied, setCopied] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const hasSelection = rootStore.selectionManager.hasSelection;
   const hasElements = rootStore.elementManager.all.length > 0;
+  const frames = rootStore.elementManager.all.filter((el) => el.type === "frame");
+  const effectiveFrameId = frameId && frames.some((f) => f.id === frameId) ? frameId : "";
 
   useEffect(() => {
     if (!open) return;
-    const effectiveSelOnly = selectionOnly && hasSelection;
+    const effectiveSelOnly = selectionOnly && hasSelection && !effectiveFrameId;
     const url = rootStore.BoardManager.exportToPNGDataURL({
       scale: 1,
       includeBackground,
       selectionOnly: effectiveSelOnly,
+      darkMode,
+      frameId: effectiveFrameId || null,
     });
     setPreviewUrl(url);
-  }, [open, includeBackground, selectionOnly, hasSelection, rootStore]);
+  }, [
+    open,
+    includeBackground,
+    selectionOnly,
+    darkMode,
+    effectiveFrameId,
+    hasSelection,
+    rootStore,
+  ]);
 
   const exportOpts = {
     scale,
     includeBackground,
-    selectionOnly: selectionOnly && hasSelection,
+    selectionOnly: selectionOnly && hasSelection && !effectiveFrameId,
+    darkMode,
+    embedScene,
+    frameId: effectiveFrameId || null,
   };
 
   const handleCopyPng = async () => {
@@ -89,7 +107,7 @@ const ExportDialog = observer(function ExportDialog({
 
             <label
               className={`flex items-center justify-between rounded-md border p-2.5 ${
-                hasSelection
+                hasSelection && !effectiveFrameId
                   ? "cursor-pointer hover:bg-muted/40"
                   : "opacity-50 cursor-not-allowed"
               }`}
@@ -97,13 +115,51 @@ const ExportDialog = observer(function ExportDialog({
               <span>Selection Only</span>
               <input
                 type="checkbox"
-                disabled={!hasSelection}
-                checked={selectionOnly && hasSelection}
+                disabled={!hasSelection || Boolean(effectiveFrameId)}
+                checked={selectionOnly && hasSelection && !effectiveFrameId}
                 onChange={(e) => setSelectionOnly(e.target.checked)}
                 className="accent-primary h-4 w-4"
               />
             </label>
+
+            <label className="flex items-center justify-between rounded-md border p-2.5 cursor-pointer hover:bg-muted/40">
+              <span>Dark Mode Invert</span>
+              <input
+                type="checkbox"
+                checked={darkMode}
+                onChange={(e) => setDarkMode(e.target.checked)}
+                className="accent-primary h-4 w-4"
+              />
+            </label>
+
+            <label className="flex items-center justify-between rounded-md border p-2.5 cursor-pointer hover:bg-muted/40">
+              <span>Embed Editable Scene</span>
+              <input
+                type="checkbox"
+                checked={embedScene}
+                onChange={(e) => setEmbedScene(e.target.checked)}
+                className="accent-primary h-4 w-4"
+              />
+            </label>
           </div>
+
+          {frames.length > 0 && (
+            <div className="flex items-center justify-between rounded-md border p-2.5 text-xs">
+              <span>Export Scope</span>
+              <select
+                value={effectiveFrameId}
+                onChange={(e) => setFrameId(e.target.value)}
+                className="rounded border bg-background px-2 py-1 text-xs outline-none"
+              >
+                <option value="">Entire Board</option>
+                {frames.map((frame, i) => (
+                  <option key={frame.id} value={frame.id}>
+                    Frame: {frame.label?.trim() || `Frame ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center justify-between rounded-md border p-2.5 text-xs">
             <span>PNG Resolution Scale</span>
@@ -168,7 +224,16 @@ const ExportDialog = observer(function ExportDialog({
             >
               <FileJson className="h-4 w-4" />
               <Download className="h-3.5 w-3.5" />
-              Save .json
+              Save .excileboard.json
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => rootStore.BoardManager.downloadExcalidraw()}
+              className="gap-2 col-span-2"
+            >
+              <FileJson className="h-4 w-4" />
+              Export Official .excalidraw (v2)
             </Button>
           </div>
         </div>

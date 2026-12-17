@@ -6,13 +6,16 @@ export class DrawElementManager extends BaseElementManager {
     pathData: unknown[] = []; //fabric path command array
     scaleX: number = 1;
     scaleY: number = 1;
+    isHighlighter: boolean = false;
 
     constructor(x: number, y: number, width: number, height: number, style: ElementStyle = {}, id?: string) {
         super(x, y, width, height, style, id);
+        this.isHighlighter = Boolean(style.isHighlighter);
         makeObservable(this, {
             pathData: observable,
             scaleX: observable,
             scaleY: observable,
+            isHighlighter: observable,
         });
     }
 
@@ -31,6 +34,7 @@ export class DrawElementManager extends BaseElementManager {
             pathData: this.pathData,
             scaleX: this.scaleX,
             scaleY: this.scaleY,
+            isHighlighter: this.isHighlighter,
         };
     }
 }

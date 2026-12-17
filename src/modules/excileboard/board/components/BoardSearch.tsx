@@ -19,13 +19,18 @@ import {
   FileText,
   Grid,
   Home,
+  Layers,
+  Layers2,
   Lock,
   Magnet,
   Maximize2,
   Moon,
   Plus,
+  Ruler,
   Search,
+  SlidersHorizontal,
   Sun,
+  Workflow,
 } from "lucide-react";
 
 interface BoardSearchProps {
@@ -156,6 +161,56 @@ const BoardSearch = observer(function BoardSearch({
                 >
                   <FileCode2 className="mr-2 h-3.5 w-3.5" />
                   <span>Download SVG</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.setMermaidDialogOpen(true);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Workflow className="mr-2 h-3.5 w-3.5" />
+                  <span>Mermaid / Text to Diagram...</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.toggleLibraryPanel();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Layers className="mr-2 h-3.5 w-3.5" />
+                  <span>Toggle Shape Library</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.toggleLayersPanel();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Layers2 className="mr-2 h-3.5 w-3.5" />
+                  <span>Toggle Layers & Frames Panel (Shift+L)</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.toggleRulers();
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Ruler className="mr-2 h-3.5 w-3.5" />
+                  <span>Toggle Edge Rulers (Shift+R)</span>
+                </CommandItem>
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    rootStore.themeManager.setPreferencesDialogOpen(true);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <SlidersHorizontal className="mr-2 h-3.5 w-3.5" />
+                  <span>Canvas Preferences & Board Stats...</span>
                 </CommandItem>
                 <CommandItem
                   onSelect={() => {

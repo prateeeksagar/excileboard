@@ -1,6 +1,7 @@
 import { BaseElementManager, type ElementStyle } from "./BaseElementManager";
 import { makeObservable, observable } from "mobx";
 import type { ArrowHeadType, ArrowRouting } from "../../types/element";
+import type { ConnectorAnchor } from "../../canvas/connectors/smartConnectorEngine";
 
 // An arrow is defined by two endpoints (x1,y1)→(x2,y2) in scene coordinates.
 // Either end may be "bound" to another element by id; when that element moves,
@@ -15,9 +16,14 @@ export class ArrowElementManager extends BaseElementManager {
 
     startBindingId: string | null = null;
     endBindingId: string | null = null;
+    startAnchor: ConnectorAnchor | null = null;
+    endAnchor: ConnectorAnchor | null = null;
     startArrowhead: ArrowHeadType = "none";
     endArrowhead: ArrowHeadType = "arrow";
     routing: ArrowRouting = "straight";
+    waypoints: Array<{ x: number; y: number }> = [];
+    curveOffset: number | null = null;
+    elbowOffset: number = 0;
 
     constructor(x: number, y: number, width: number, height: number, style: ElementStyle = {}, id?: string) {
         super(x, y, width, height, style, id);
@@ -33,19 +39,32 @@ export class ArrowElementManager extends BaseElementManager {
             y2: observable,
             startBindingId: observable,
             endBindingId: observable,
+            startAnchor: observable,
+            endAnchor: observable,
             startArrowhead: observable,
             endArrowhead: observable,
             routing: observable,
+            waypoints: observable,
+            curveOffset: observable,
+            elbowOffset: observable,
         });
+    }
+
+    private recalcBounds() {
+        const xs = [this.x1, this.x2, ...this.waypoints.map((p) => p.x)];
+        const ys = [this.y1, this.y2, ...this.waypoints.map((p) => p.y)];
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
+        this.x = minX;
+        this.y = minY;
+        this.width = Math.max(...xs) - minX;
+        this.height = Math.max(...ys) - minY;
     }
 
     setEnd(x: number, y: number) {
         this.x2 = x;
         this.y2 = y;
-        this.x = Math.min(this.x1, this.x2);
-        this.y = Math.min(this.y1, this.y2);
-        this.width = Math.abs(this.x2 - this.x1);
-        this.height = Math.abs(this.y2 - this.y1);
+        this.recalcBounds();
     }
 
     setEndpoints(x1: number, y1: number, x2: number, y2: number) {
@@ -53,18 +72,69 @@ export class ArrowElementManager extends BaseElementManager {
         this.y1 = y1;
         this.x2 = x2;
         this.y2 = y2;
-        this.x = Math.min(x1, x2);
-        this.y = Math.min(y1, y2);
-        this.width = Math.abs(x2 - x1);
-        this.height = Math.abs(y2 - y1);
+        this.recalcBounds();
     }
 
-    setStartBinding(id: string | null) {
+    setWaypoints(points: Array<{ x: number; y: number }>) {
+        this.waypoints = points.map((p) => ({ x: p.x, y: p.y }));
+        this.recalcBounds();
+    }
+
+    setCurveOffset(offset: number | null) {
+        this.curveOffset = offset;
+    }
+
+    setElbowOffset(offset: number) {
+        this.elbowOffset = offset;
+    }
+
+    setStartBinding(id: string | null, anchor: ConnectorAnchor | null = null) {
         this.startBindingId = id;
+        this.startAnchor = id ? anchor : null;
     }
 
-    setEndBinding(id: string | null) {
+    setEndBinding(id: string | null, anchor: ConnectorAnchor | null = null) {
         this.endBindingId = id;
+        this.endAnchor = id ? anchor : null;
+    }
+
+    resetShape() {
+        this.waypoints = [];
+        this.curveOffset = null;
+        this.elbowOffset = 0;
+        this.recalcBounds();
+    }
+
+    reverseDirection() {
+        const {
+            x1,
+            y1,
+            x2,
+            y2,
+            startBindingId,
+            endBindingId,
+            startAnchor,
+            endAnchor,
+            startArrowhead,
+            endArrowhead,
+            waypoints,
+            curveOffset,
+            elbowOffset,
+        } = this;
+        this.startBindingId = endBindingId;
+        this.startAnchor = endAnchor ? { ...endAnchor } : null;
+        this.endBindingId = startBindingId;
+        this.endAnchor = startAnchor ? { ...startAnchor } : null;
+        this.x1 = x2;
+        this.y1 = y2;
+        this.x2 = x1;
+        this.y2 = y1;
+        this.startArrowhead = endArrowhead;
+        this.endArrowhead = startArrowhead;
+        this.waypoints = [...waypoints].reverse();
+        if (curveOffset !== null) this.curveOffset = -curveOffset;
+        if (elbowOffset !== 0) this.elbowOffset = -elbowOffset;
+        this.recalcBounds();
     }
 
     override move(dx: number, dy: number) {
@@ -72,16 +142,20 @@ export class ArrowElementManager extends BaseElementManager {
         this.y1 += dy;
         this.x2 += dx;
         this.y2 += dy;
-        this.x = Math.min(this.x1, this.x2);
-        this.y = Math.min(this.y1, this.y2);
+        this.waypoints = this.waypoints.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+        this.recalcBounds();
     }
 
     override getBounds() {
+        const xs = [this.x1, this.x2, ...this.waypoints.map((p) => p.x)];
+        const ys = [this.y1, this.y2, ...this.waypoints.map((p) => p.y)];
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
         return {
-            x: Math.min(this.x1, this.x2),
-            y: Math.min(this.y1, this.y2),
-            width: Math.abs(this.x2 - this.x1),
-            height: Math.abs(this.y2 - this.y1),
+            x: minX,
+            y: minY,
+            width: Math.max(...xs) - minX,
+            height: Math.max(...ys) - minY,
         };
     }
 
@@ -92,9 +166,14 @@ export class ArrowElementManager extends BaseElementManager {
             x2: this.x2, y2: this.y2,
             startBindingId: this.startBindingId,
             endBindingId: this.endBindingId,
+            startAnchor: this.startAnchor ? { ...this.startAnchor } : null,
+            endAnchor: this.endAnchor ? { ...this.endAnchor } : null,
             startArrowhead: this.startArrowhead,
             endArrowhead: this.endArrowhead,
             routing: this.routing,
+            waypoints: this.waypoints.map((p) => ({ x: p.x, y: p.y })),
+            curveOffset: this.curveOffset,
+            elbowOffset: this.elbowOffset,
         };
     }
 }

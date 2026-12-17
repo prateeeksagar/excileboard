@@ -32,15 +32,22 @@ import {
   Grid,
   Home,
   Keyboard,
+  Layers,
+  Layers2,
   LayoutTemplate,
   Magnet,
   Moon,
   Pencil,
+  Presentation,
+  Printer,
+  Ruler,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Trash2,
   Unlock,
   Upload,
+  Workflow,
 } from "lucide-react";
 import CanvasBackgroundControls from "../canvas/components/CanvasBackgroundControls";
 import { useRootStore } from "@/store/RootStore";
@@ -108,11 +115,11 @@ const MainMenuBar = observer(function MainMenuBar({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      const id = await BoardManager.importFromJSON(text);
+      const id = await BoardManager.importFromFile(file);
       navigate(`/board/${id}`);
     } catch (err) {
       console.error("Import failed", err);
+      rootStore.toastManager.show("No editable scene found in file", "info");
     } finally {
       e.target.value = "";
     }
@@ -195,17 +202,57 @@ const MainMenuBar = observer(function MainMenuBar({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 className="cursor-pointer"
+                onClick={() => themeManager.setMermaidDialogOpen(true)}
+              >
+                <Workflow className="mr-2 h-4 w-4" />
+                Mermaid / Text to Diagram...
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => themeManager.toggleLibraryPanel()}
+              >
+                <Layers className="mr-2 h-4 w-4" />
+                Shape Library
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => themeManager.toggleLayersPanel()}
+              >
+                <Layers2 className="mr-2 h-4 w-4" />
+                Layers & Frames Panel
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                className="cursor-pointer"
                 onClick={() => setExportOpen(true)}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export PNG / SVG / JSON
+                Export PNG / SVG / .excalidraw
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer"
                 onClick={() => importInputRef.current?.click()}
               >
                 <Upload className="mr-2 h-4 w-4" />
-                Import .json Board
+                Import .json / .excalidraw / PNG
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => themeManager.startPresentation()}
+              >
+                <Presentation className="mr-2 h-4 w-4" />
+                Present Frames (⇧P)
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => window.print()}
+              >
+                <Printer className="mr-2 h-4 w-4" />
+                Print / Save PDF
               </DropdownMenuItem>
             </DropdownMenuGroup>
 
@@ -290,6 +337,22 @@ const MainMenuBar = observer(function MainMenuBar({
 
               <DropdownMenuItem
                 className="cursor-pointer"
+                onClick={() => themeManager.toggleRulers()}
+              >
+                <Ruler className="mr-2 h-4 w-4" />
+                {themeManager.showRulers ? "Hide Rulers (⇧R)" : "Show Rulers (⇧R)"}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => themeManager.setPreferencesDialogOpen(true)}
+              >
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
+                Preferences & Board Stats...
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="cursor-pointer"
                 onClick={() => setIsShortcutsOpen(true)}
               >
                 <Keyboard className="mr-2 h-4 w-4" />
@@ -341,7 +404,7 @@ const MainMenuBar = observer(function MainMenuBar({
       <input
         ref={importInputRef}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.excalidraw,.png,.svg,application/json,image/png,image/svg+xml"
         className="hidden"
         onChange={handleImportFile}
       />

@@ -7,6 +7,11 @@ export class ImageElementManager extends BaseElementManager {
   naturalWidth: number = 0;
   naturalHeight: number = 0;
   fileName: string = "";
+  // Normalized crop box [0..1]
+  cropX: number = 0;
+  cropY: number = 0;
+  cropW: number = 1;
+  cropH: number = 1;
 
   constructor(
     x: number,
@@ -22,6 +27,10 @@ export class ImageElementManager extends BaseElementManager {
       naturalWidth: observable,
       naturalHeight: observable,
       fileName: observable,
+      cropX: observable,
+      cropY: observable,
+      cropW: observable,
+      cropH: observable,
     });
   }
 
@@ -32,6 +41,10 @@ export class ImageElementManager extends BaseElementManager {
       naturalWidth: this.naturalWidth,
       naturalHeight: this.naturalHeight,
       fileName: this.fileName,
+      cropX: this.cropX,
+      cropY: this.cropY,
+      cropW: this.cropW,
+      cropH: this.cropH,
     };
   }
 }

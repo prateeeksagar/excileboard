@@ -35,6 +35,9 @@ export class ShortcutManager {
         this.register("shift+1", () => this.root.canvasManager.fitToContent());
         this.register("g", () => this.root.canvasManager.gridManager.cycleGridMode());
         this.register("shift+g", () => this.root.canvasManager.gridManager.toggleSnapToGrid());
+        this.register("shift+r", () => this.root.themeManager.toggleRulers());
+        this.register("shift+l", () => this.root.themeManager.toggleLayersPanel());
+        this.register("shift+p", () => this.root.themeManager.startPresentation());
         this.register("alt+z", () => this.root.themeManager.toggleZenMode());
 
         // Selection & Editing
@@ -44,6 +47,12 @@ export class ShortcutManager {
         this.register("ctrl+c", () => this.handleCopy());
         this.register("ctrl+x", () => this.handleCut());
         this.register("ctrl+d", () => this.root.selectionManager.duplicateSelected());
+        this.register("ctrl+g", () => this.root.selectionManager.groupSelected());
+        this.register("ctrl+shift+g", () => this.root.selectionManager.ungroupSelected());
+        this.register("shift+h", () => this.root.selectionManager.flipSelected("horizontal"));
+        this.register("shift+v", () => this.root.selectionManager.flipSelected("vertical"));
+        this.register("ctrl+alt+c", () => this.root.styleManager.copyStyleFromSelected());
+        this.register("ctrl+alt+v", () => this.root.styleManager.pasteStyleToSelected());
         this.register("ctrl+shift+l", () => this.root.selectionManager.toggleLockSelected());
         this.register("]", () => this.root.selectionManager.bringForward());
         this.register("[", () => this.root.selectionManager.sendBackward());
@@ -51,13 +60,29 @@ export class ShortcutManager {
         this.register("ctrl+[", () => this.root.selectionManager.sendToBack());
         this.register("arrowup", () => this.root.selectionManager.nudgeSelected(0, -1));
         this.register("arrowdown", () => this.root.selectionManager.nudgeSelected(0, 1));
-        this.register("arrowleft", () => this.root.selectionManager.nudgeSelected(-1, 0));
-        this.register("arrowright", () => this.root.selectionManager.nudgeSelected(1, 0));
+        this.register("arrowleft", () => {
+            if (this.root.themeManager.isPresenting) {
+                this.root.themeManager.prevSlide();
+                return;
+            }
+            this.root.selectionManager.nudgeSelected(-1, 0);
+        });
+        this.register("arrowright", () => {
+            if (this.root.themeManager.isPresenting) {
+                this.root.themeManager.nextSlide();
+                return;
+            }
+            this.root.selectionManager.nudgeSelected(1, 0);
+        });
         this.register("shift+arrowup", () => this.root.selectionManager.nudgeSelected(0, -10));
         this.register("shift+arrowdown", () => this.root.selectionManager.nudgeSelected(0, 10));
         this.register("shift+arrowleft", () => this.root.selectionManager.nudgeSelected(-10, 0));
         this.register("shift+arrowright", () => this.root.selectionManager.nudgeSelected(10, 0));
         this.register("escape", () => {
+            if (this.root.themeManager.isPresenting) {
+                this.root.themeManager.stopPresentation();
+                return;
+            }
             if (this.root.themeManager.zenMode) {
                 this.root.themeManager.setZenMode(false);
                 return;
@@ -69,16 +94,20 @@ export class ShortcutManager {
         // Tools
         this.register("q", () => this.root.toolManager.toggleToolLock());
         this.register("1", () => this.root.toolManager.setActiveTool("select"));
+        this.register("a", () => this.root.toolManager.setActiveTool("lasso"));
+        this.register("e", () => this.root.toolManager.setActiveTool("eyedropper"));
         this.register("h", () => this.root.toolManager.setActiveTool("hand"));
         this.register("2", () => this.root.toolManager.setActiveTool("rectangle"));
         this.register("3", () => this.root.toolManager.setActiveTool("diamond"));
         this.register("4", () => this.root.toolManager.setActiveTool("circle"));
         this.register("5", () => this.root.toolManager.setActiveTool("arrow"));
         this.register("6", () => this.root.toolManager.setActiveTool("pencil"));
+        this.register("m", () => this.root.toolManager.setActiveTool("highlighter"));
         this.register("7", () => this.root.toolManager.setActiveTool("text"));
         this.register("8", () => this.root.toolManager.setActiveTool("line"));
         this.register("9", () => this.root.toolManager.setActiveTool("eraser"));
         this.register("s", () => this.root.toolManager.setActiveTool("sticky"));
+        this.register("t", () => this.root.toolManager.setActiveTool("table"));
         this.register("f", () => this.root.toolManager.setActiveTool("frame"));
         this.register("i", () => this.root.toolManager.setActiveTool("image"));
         this.register("l", () => this.root.toolManager.setActiveTool("laser"));
@@ -247,6 +276,8 @@ export class ShortcutManager {
             { keys: ["Ctrl", "Shift", "Z"], description: "Redo last undone action", category: "History" },
 
             { keys: ["1"], description: "Selection Pointer", category: "Tools" },
+            { keys: ["A"], description: "Freeform Lasso Selection", category: "Tools" },
+            { keys: ["E"], description: "Color Eyedropper (Shift for Fill)", category: "Tools" },
             { keys: ["H"], description: "Hand / Pan Tool", category: "Tools" },
             { keys: ["Space"], description: "Hold to temporarily pan canvas", category: "Tools" },
             { keys: ["2"], description: "Rectangle", category: "Tools" },
@@ -254,9 +285,11 @@ export class ShortcutManager {
             { keys: ["4"], description: "Circle / Ellipse", category: "Tools" },
             { keys: ["5"], description: "Arrow (auto-binds to shapes)", category: "Tools" },
             { keys: ["6"], description: "Freehand Pencil", category: "Tools" },
+            { keys: ["M"], description: "Highlighter Marker", category: "Tools" },
             { keys: ["7"], description: "Text (or double-click canvas)", category: "Tools" },
             { keys: ["8"], description: "Line", category: "Tools" },
             { keys: ["S"], description: "Sticky Note", category: "Tools" },
+            { keys: ["T"], description: "Editable Table Grid", category: "Tools" },
             { keys: ["F"], description: "Frame / Section Container", category: "Tools" },
             { keys: ["I"], description: "Insert Image", category: "Tools" },
             { keys: ["L"], description: "Laser Pointer", category: "Tools" },
@@ -267,6 +300,9 @@ export class ShortcutManager {
             { keys: ["Ctrl", "F"], description: "Find Text on Board", category: "Canvas & View" },
 
             { keys: ["Ctrl", "D"], description: "Duplicate selected", category: "Editing" },
+            { keys: ["Ctrl", "G"], description: "Group / Ungroup (Ctrl+Shift+G)", category: "Editing" },
+            { keys: ["Shift", "H"], description: "Flip Horizontal (Shift+V Vertical)", category: "Editing" },
+            { keys: ["Ctrl", "Alt", "C"], description: "Copy / Paste Style (Ctrl+Alt+V)", category: "Editing" },
             { keys: ["Ctrl", "C"], description: "Copy selected", category: "Editing" },
             { keys: ["Ctrl", "X"], description: "Cut selected", category: "Editing" },
             { keys: ["Ctrl", "V"], description: "Paste elements or image", category: "Editing" },
@@ -283,6 +319,9 @@ export class ShortcutManager {
             { keys: ["Shift", "1"], description: "Fit All Content to Screen", category: "Canvas & View" },
             { keys: ["G"], description: "Cycle Grid (Dots / Lines / Off)", category: "Canvas & View" },
             { keys: ["Shift", "G"], description: "Toggle Snap to Grid", category: "Canvas & View" },
+            { keys: ["Shift", "R"], description: "Toggle Edge Rulers", category: "Canvas & View" },
+            { keys: ["Shift", "L"], description: "Toggle Layers & Frames Panel", category: "Canvas & View" },
+            { keys: ["Shift", "P"], description: "Present Frame Slides (Arrows to step)", category: "Canvas & View" },
             { keys: ["Alt", "Z"], description: "Toggle Zen Presentation Mode", category: "Canvas & View" },
             { keys: ["Ctrl", "K"], description: "Open Board Search & Command Palette", category: "Canvas & View" },
         ];

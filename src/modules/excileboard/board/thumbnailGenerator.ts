@@ -2,6 +2,7 @@ import type { BaseElementManager } from "../elements/managers/BaseElementManager
 import type { ArrowElementManager } from "../elements/managers/ArrowElementManager";
 import type { LineElementManager } from "../elements/managers/LineElementManager";
 import type { StickyElementManager } from "../elements/managers/StickyElementManager";
+import type { TableElementManager } from "../elements/managers/TableElementManager";
 import type { TextElementManager } from "../elements/managers/TextElementManager";
 import type { DrawElementManager } from "../elements/managers/DrawElementManager";
 
@@ -174,6 +175,31 @@ export function generateBoardThumbnail(
       ctx.beginPath();
       ctx.roundRect(b.x, b.y, Math.max(b.width, 4), Math.max(b.height, 4), 4);
       ctx.stroke();
+    } else if (el.type === "table") {
+      const tbl = el as TableElementManager;
+      if (el.fillColor && el.fillColor !== "transparent") {
+        ctx.fillStyle = el.fillColor;
+        ctx.fillRect(el.x, el.y, el.width, el.height);
+      }
+      if (tbl.headerRow && tbl.rows > 0) {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.fillRect(el.x, el.y, el.width, el.height / tbl.rows);
+      }
+      ctx.strokeRect(el.x, el.y, el.width, el.height);
+      for (let c = 1; c < tbl.cols; c++) {
+        const cx = el.x + (el.width / tbl.cols) * c;
+        ctx.beginPath();
+        ctx.moveTo(cx, el.y);
+        ctx.lineTo(cx, el.y + el.height);
+        ctx.stroke();
+      }
+      for (let r = 1; r < tbl.rows; r++) {
+        const ry = el.y + (el.height / tbl.rows) * r;
+        ctx.beginPath();
+        ctx.moveTo(el.x, ry);
+        ctx.lineTo(el.x + el.width, ry);
+        ctx.stroke();
+      }
     } else if (el.type === "image") {
       ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
       ctx.fillRect(el.x, el.y, el.width, el.height);

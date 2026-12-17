@@ -2,10 +2,19 @@ import type { RootStore } from "@/store/RootStore";
 import type { FabricObject } from "fabric";
 import { makeAutoObservable, reaction } from "mobx";
 import { nanoid } from "nanoid";
-import type { BoardData } from "../types";
+import type { BoardData, GridMode } from "../types";
 import { generateBoardThumbnail } from "../thumbnailGenerator";
 import { BOARD_TEMPLATES } from "../templates";
 import { ElementFactoryManager } from "../../elements/managers/ElementFactoryManager";
+import type { BaseElementManager } from "../../elements/managers/BaseElementManager";
+import { fromExcalidrawDocument, toExcalidrawDocument } from "../excalidrawFormat";
+import {
+  embedSceneInPNGDataUrl,
+  embedSceneInSVG,
+  extractSceneFromPNGBytes,
+  extractSceneFromSVG,
+  invertHexForExport,
+} from "../pngSceneCodec";
 
 const AUTOSAVE_DELAY = 800; // ms debounce
 
@@ -13,6 +22,9 @@ export interface ExportImageOptions {
   scale?: number;
   includeBackground?: boolean;
   selectionOnly?: boolean;
+  darkMode?: boolean;
+  embedScene?: boolean;
+  frameId?: string | null;
 }
 
 export class BoardManager {
@@ -128,31 +140,51 @@ export class BoardManager {
   }
 
   async importFromJSON(rawJson: string): Promise<string> {
-    const parsed = JSON.parse(rawJson);
-    if (!parsed || !Array.isArray(parsed.elements)) {
-      throw new Error("Invalid ExcileBoard JSON format");
+    const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") {
+      throw new Error("Invalid board JSON format");
+    }
+
+    let normalizedName: string;
+    let bg: string;
+    let rawElements: unknown[];
+    let gridMode: GridMode = "dots";
+    let snapToGrid = false;
+
+    if (parsed.type === "excalidraw" && Array.isArray(parsed.elements)) {
+      const converted = fromExcalidrawDocument(parsed);
+      normalizedName = converted.name;
+      bg = converted.backgroundColor;
+      rawElements = converted.elements;
+    } else if (Array.isArray(parsed.elements)) {
+      normalizedName =
+        typeof parsed.name === "string" && parsed.name.trim()
+          ? parsed.name.trim()
+          : "Imported Board";
+      bg =
+        typeof parsed.backgroundColor === "string"
+          ? parsed.backgroundColor
+          : "#fcfaf7";
+      rawElements = parsed.elements;
+      if (parsed.gridMode === "dots" || parsed.gridMode === "lines" || parsed.gridMode === "none") {
+        gridMode = parsed.gridMode;
+      }
+      snapToGrid = Boolean(parsed.snapToGrid);
+    } else {
+      throw new Error("Invalid ExcileBoard or Excalidraw JSON format");
     }
 
     const now = Date.now();
     const id = nanoid();
-    const name =
-      typeof parsed.name === "string" && parsed.name.trim()
-        ? parsed.name.trim()
-        : "Imported Board";
-    const bg =
-      typeof parsed.backgroundColor === "string"
-        ? parsed.backgroundColor
-        : "#fcfaf7";
-
-    const models = parsed.elements.map((item: unknown) =>
+    const models = rawElements.map((item) =>
       ElementFactoryManager.fromJSON(item),
     );
-    const serialized = models.map((m: { toJSON: () => Record<string, unknown> }) => m.toJSON());
+    const serialized = models.map((m) => m.toJSON());
     const thumbnail = generateBoardThumbnail(models, bg);
 
     const data: BoardData = {
       id,
-      name,
+      name: normalizedName,
       createdAt: now,
       updatedAt: now,
       elements: serialized,
@@ -160,8 +192,8 @@ export class BoardManager {
       zoomPercentage: 100,
       scrollX: 0,
       scrollY: 0,
-      gridMode: parsed.gridMode ?? "dots",
-      snapToGrid: Boolean(parsed.snapToGrid),
+      gridMode,
+      snapToGrid,
       thumbnail,
       elementCount: serialized.length,
     };
@@ -177,6 +209,89 @@ export class BoardManager {
     });
 
     return id;
+  }
+
+  async parseSceneFromFile(file: File): Promise<string | null> {
+    const lower = file.name.toLowerCase();
+    if (
+      file.type === "application/json" ||
+      lower.endsWith(".json") ||
+      lower.endsWith(".excalidraw")
+    ) {
+      return await file.text();
+    }
+    if (file.type === "image/png" || lower.endsWith(".png")) {
+      const buf = await file.arrayBuffer();
+      return extractSceneFromPNGBytes(new Uint8Array(buf));
+    }
+    if (file.type === "image/svg+xml" || lower.endsWith(".svg")) {
+      const text = await file.text();
+      return extractSceneFromSVG(text);
+    }
+    return null;
+  }
+
+  async importFromFile(file: File): Promise<string> {
+    const sceneJson = await this.parseSceneFromFile(file);
+    if (!sceneJson) {
+      throw new Error("No editable board data found in file");
+    }
+    return this.importFromJSON(sceneJson);
+  }
+
+  async restoreDroppedSceneFile(
+    file: File,
+    sceneX: number,
+    sceneY: number,
+  ): Promise<boolean> {
+    const sceneJson = await this.parseSceneFromFile(file);
+    if (!sceneJson) return false;
+    try {
+      const parsed = JSON.parse(sceneJson) as Record<string, unknown>;
+      const rawList =
+        parsed.type === "excalidraw"
+          ? fromExcalidrawDocument(parsed).elements
+          : Array.isArray(parsed.elements)
+            ? (parsed.elements as Record<string, unknown>[])
+            : [];
+      if (rawList.length === 0) return false;
+
+      const models = this.root.elementManager.cloneSerializedElements(
+        rawList,
+        0,
+        0,
+        false,
+      );
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const m of models) {
+        const b = m.getBounds();
+        minX = Math.min(minX, b.x);
+        minY = Math.min(minY, b.y);
+        maxX = Math.max(maxX, b.x + b.width);
+        maxY = Math.max(maxY, b.y + b.height);
+      }
+      const dx = Number.isFinite(minX) ? sceneX - (minX + maxX) / 2 : 0;
+      const dy = Number.isFinite(minY) ? sceneY - (minY + maxY) / 2 : 0;
+      const inserted = this.root.elementManager.cloneSerializedElements(
+        rawList,
+        dx,
+        dy,
+        true,
+      );
+      this.root.toolManager.setActiveTool("select");
+      this.root.selectionManager.selectElements(inserted.map((el) => el.id));
+      this.root.historyManager.snapshot();
+      this.root.toastManager.show(
+        `Restored ${inserted.length} editable element(s) from ${file.name}`,
+        "success",
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   setName(name: string) {
@@ -263,7 +378,11 @@ export class BoardManager {
     }
   }
 
-  private getExportBounds(selectionOnly: boolean) {
+  private getExportBounds(selectionOnly: boolean, frameId?: string | null) {
+    if (frameId) {
+      const frame = this.root.elementManager.get(frameId);
+      if (frame) return frame.getBounds();
+    }
     const elements = selectionOnly
       ? this.root.selectionManager.selectedElements
       : this.root.elementManager.all;
@@ -296,9 +415,14 @@ export class BoardManager {
     const canvas = this.root.canvasManager.canvas;
     if (!canvas) return null;
 
-    const { includeBackground = true, selectionOnly = false } = options;
-    const bounds = this.getExportBounds(selectionOnly);
-    const pad = 32;
+    const {
+      includeBackground = true,
+      selectionOnly = false,
+      darkMode = false,
+      frameId = null,
+    } = options;
+    const bounds = this.getExportBounds(selectionOnly, frameId);
+    const pad = frameId ? 12 : 32;
 
     const prevVpt = [...(canvas.viewportTransform ?? [1, 0, 0, 1, 0, 0])];
     const prevWidth = canvas.getWidth();
@@ -308,12 +432,17 @@ export class BoardManager {
     const prevSelectedIds = Array.from(this.root.selectionManager.selectedIds);
     const selectedSet = new Set(prevSelectedIds);
     const hiddenObjects: FabricObject[] = [];
+    const savedColors: Array<{
+      el: BaseElementManager;
+      strokeColor: string;
+      fillColor: string;
+    }> = [];
 
     try {
       this.root.canvasManager.fabricSyncManager.clearFabricSelection();
       this.root.canvasManager.gridManager.gridMode = "none";
 
-      if (selectionOnly && selectedSet.size > 0) {
+      if (selectionOnly && selectedSet.size > 0 && !frameId) {
         for (const obj of canvas.getObjects()) {
           const id = (obj as FabricObject & { elementId?: string }).elementId;
           if (!id || !selectedSet.has(id)) {
@@ -322,6 +451,20 @@ export class BoardManager {
               hiddenObjects.push(obj);
             }
           }
+        }
+      }
+
+      if (darkMode) {
+        for (const el of this.root.elementManager.all) {
+          savedColors.push({
+            el,
+            strokeColor: el.strokeColor,
+            fillColor: el.fillColor,
+          });
+          el.update({
+            strokeColor: invertHexForExport(el.strokeColor),
+            fillColor: invertHexForExport(el.fillColor),
+          } as Partial<BaseElementManager>);
         }
       }
 
@@ -339,13 +482,19 @@ export class BoardManager {
         ]);
       }
 
-      canvas.backgroundColor = includeBackground
-        ? this.root.canvasManager.canvasBackground
-        : "transparent";
+      const rawBg = this.root.canvasManager.canvasBackground;
+      const exportBg = darkMode ? invertHexForExport(rawBg) : rawBg;
+      canvas.backgroundColor = includeBackground ? exportBg : "transparent";
       canvas.renderAll();
 
       return runner();
     } finally {
+      for (const item of savedColors) {
+        item.el.update({
+          strokeColor: item.strokeColor,
+          fillColor: item.fillColor,
+        } as Partial<BaseElementManager>);
+      }
       for (const obj of hiddenObjects) {
         obj.visible = true;
       }
@@ -364,22 +513,48 @@ export class BoardManager {
     }
   }
 
+  private serializeBoardPayloadJSON(): string {
+    return JSON.stringify(
+      {
+        app: "excileboard",
+        version: 1,
+        name: this.name,
+        backgroundColor: this.root.canvasManager.canvasBackground,
+        gridMode: this.root.canvasManager.gridManager.gridMode,
+        snapToGrid: this.root.canvasManager.gridManager.snapToGrid,
+        elements: this.root.elementManager.all.map((el) => el.toJSON()),
+      },
+      null,
+      2,
+    );
+  }
+
   exportToPNGDataURL(options: ExportImageOptions = {}): string | null {
     const canvas = this.root.canvasManager.canvas;
     if (!canvas) return null;
     const scale = options.scale ?? 2;
-    return this.withExportViewport(options, () =>
+    const rawUrl = this.withExportViewport(options, () =>
       canvas.toDataURL({
         format: "png",
         multiplier: scale,
       }),
     );
+    if (!rawUrl) return null;
+    if (options.embedScene) {
+      return embedSceneInPNGDataUrl(rawUrl, this.serializeBoardPayloadJSON());
+    }
+    return rawUrl;
   }
 
   exportToSVGString(options: ExportImageOptions = {}): string | null {
     const canvas = this.root.canvasManager.canvas;
     if (!canvas) return null;
-    return this.withExportViewport(options, () => canvas.toSVG());
+    const svg = this.withExportViewport(options, () => canvas.toSVG());
+    if (!svg) return null;
+    if (options.embedScene) {
+      return embedSceneInSVG(svg, this.serializeBoardPayloadJSON());
+    }
+    return svg;
   }
 
   downloadPNG(options: ExportImageOptions = {}) {
@@ -389,7 +564,12 @@ export class BoardManager {
     a.href = dataUrl;
     a.download = `${this.safeFileBaseName()}.png`;
     a.click();
-    this.root.toastManager.show("Exported PNG image", "success");
+    this.root.toastManager.show(
+      options.embedScene
+        ? "Exported PNG with embedded editable scene"
+        : "Exported PNG image",
+      "success",
+    );
   }
 
   downloadSVG(options: ExportImageOptions = {}) {
@@ -403,6 +583,28 @@ export class BoardManager {
     a.click();
     URL.revokeObjectURL(url);
     this.root.toastManager.show("Exported SVG file", "success");
+  }
+
+  exportExcalidrawJSON(): string {
+    const doc = toExcalidrawDocument(
+      this.name,
+      this.root.canvasManager.canvasBackground,
+      this.root.canvasManager.gridManager.gridSize,
+      this.root.elementManager.all.map((el) => el.toJSON()),
+    );
+    return JSON.stringify(doc, null, 2);
+  }
+
+  downloadExcalidraw() {
+    const json = this.exportExcalidrawJSON();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${this.safeFileBaseName()}.excalidraw`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.root.toastManager.show("Exported .excalidraw v2 file", "success");
   }
 
   async copyPNGToClipboard(options: ExportImageOptions = {}): Promise<boolean> {

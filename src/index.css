@@ -186,3 +186,13 @@
     linear-gradient(45deg, transparent 75%, #363b47 75%),
     linear-gradient(-45deg, transparent 75%, #363b47 75%);
 }
+
+@media print {
+  @page {
+    margin: 0.4cm;
+    size: landscape;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

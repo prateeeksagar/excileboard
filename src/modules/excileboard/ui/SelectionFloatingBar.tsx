@@ -4,21 +4,39 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
+  BookmarkPlus,
   Copy,
   CornerDownRight,
+  Crop,
+  Group,
   LayoutGrid,
+  Link2,
   Lock,
   Minus,
+  Move,
+  MoveVertical,
+  RotateCcw,
   Spline,
   Trash2,
   Type,
+  Ungroup,
   Unlock,
 } from "lucide-react";
 import type { ArrowElementManager } from "../elements/managers/ArrowElementManager";
+import type { LineElementManager } from "../elements/managers/LineElementManager";
 import type { ArrowRouting } from "../types/element";
 
-const SelectionFloatingBar = observer(function SelectionFloatingBar() {
+interface SelectionFloatingBarProps {
+  onOpenLink?: (elementId: string) => void;
+  onOpenCrop?: (elementId: string) => void;
+}
+
+const SelectionFloatingBar = observer(function SelectionFloatingBar({
+  onOpenLink,
+  onOpenCrop,
+}: SelectionFloatingBarProps) {
   const { rootStore } = useRootStore();
   const { selectionManager, canvasManager, styleManager } = rootStore;
 
@@ -77,6 +95,17 @@ const SelectionFloatingBar = observer(function SelectionFloatingBar() {
 
   const isSingleArrow = single?.type === "arrow";
   const arrowEl = isSingleArrow ? (single as ArrowElementManager) : null;
+  const connectorEl =
+    single && (single.type === "arrow" || single.type === "line")
+      ? (single as ArrowElementManager | LineElementManager)
+      : null;
+  const connectorHasCustomShape = Boolean(
+    connectorEl &&
+      (connectorEl.waypoints.length > 0 ||
+        (connectorEl.type === "arrow" &&
+          ((connectorEl as ArrowElementManager).curveOffset !== null ||
+            (connectorEl as ArrowElementManager).elbowOffset !== 0))),
+  );
 
   const cycleRouting = () => {
     if (!arrowEl) return;
@@ -127,8 +156,122 @@ const SelectionFloatingBar = observer(function SelectionFloatingBar() {
             )}
             <span className="hidden sm:inline">{arrowEl.routing}</span>
           </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Reverse Arrow Direction"
+            onClick={() => {
+              arrowEl.reverseDirection();
+              styleManager.applyFromElement(arrowEl);
+              rootStore.historyManager.snapshot();
+            }}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+          </Button>
           <Separator orientation="vertical" className="h-4 mx-0.5" />
         </>
+      )}
+
+      {connectorEl && (
+        <>
+          <div className="flex items-center gap-0.5 rounded-md bg-muted/60 p-0.5">
+            <Button
+              size="icon-sm"
+              variant={styleManager.connectorDragMode === "move" ? "default" : "ghost"}
+              className="h-6 w-6"
+              title="Hold arrow line: Move & slide along boxes"
+              onClick={() => styleManager.setConnectorDragMode("move")}
+            >
+              <Move className="h-3 w-3" />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant={styleManager.connectorDragMode === "vertical" ? "default" : "ghost"}
+              className="h-6 w-6"
+              title="Hold arrow line: Move strictly Up / Down (↕)"
+              onClick={() => styleManager.setConnectorDragMode("vertical")}
+            >
+              <MoveVertical className="h-3 w-3" />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant={styleManager.connectorDragMode === "bend" ? "default" : "ghost"}
+              className="h-6 w-6"
+              title="Hold arrow line: Bend arc / Shift elbow bridge (or hold Alt)"
+              onClick={() => styleManager.setConnectorDragMode("bend")}
+            >
+              <Spline className="h-3 w-3" />
+            </Button>
+          </div>
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+        </>
+      )}
+
+      {connectorHasCustomShape && connectorEl && (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 px-2 text-xs gap-1"
+            title="Reset connector bend / curve / elbow offset"
+            onClick={() => {
+              if (connectorEl.type === "arrow") {
+                (connectorEl as ArrowElementManager).resetShape();
+              } else {
+                connectorEl.setWaypoints([]);
+              }
+              rootStore.historyManager.snapshot();
+            }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Reset Bend</span>
+          </Button>
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+        </>
+      )}
+
+      {single && (
+        <Button
+          size="icon-sm"
+          variant={single.link ? "default" : "ghost"}
+          title="Attach Hyperlink"
+          onClick={() => onOpenLink?.(single.id)}
+        >
+          <Link2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
+
+      {single?.type === "image" && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title="Crop Image"
+          onClick={() => onOpenCrop?.(single.id)}
+        >
+          <Crop className="h-3.5 w-3.5" />
+        </Button>
+      )}
+
+      {selectionManager.canGroup && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title="Group (Ctrl+G)"
+          onClick={() => selectionManager.groupSelected()}
+        >
+          <Group className="h-3.5 w-3.5" />
+        </Button>
+      )}
+
+      {selectionManager.canUngroup && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title="Ungroup (Ctrl+Shift+G)"
+          onClick={() => selectionManager.ungroupSelected()}
+        >
+          <Ungroup className="h-3.5 w-3.5" />
+        </Button>
       )}
 
       {selectionManager.hasMultipleSelection && (
@@ -145,6 +288,14 @@ const SelectionFloatingBar = observer(function SelectionFloatingBar() {
         </>
       )}
 
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        title="Save Selected to Shape Library"
+        onClick={() => rootStore.shapeLibraryManager.saveSelectionAsItem()}
+      >
+        <BookmarkPlus className="h-3.5 w-3.5" />
+      </Button>
       <Button
         size="icon-sm"
         variant="ghost"

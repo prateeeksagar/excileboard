@@ -9,13 +9,20 @@ export type ElementType =
   | "line"
   | "draw"
   | "sticky"
-  | "frame";
+  | "frame"
+  | "table";
 
 export type strokStyleType = "solid" | "dashed" | "dotted";
+
+export type FillStyle = "solid" | "hachure" | "cross-hatch" | "dots" | "zigzag";
+
+export type RoughnessLevel = 0 | 1 | 2;
 
 export type ArrowHeadType = "arrow" | "dot" | "bar" | "none";
 
 export type ArrowRouting = "straight" | "curved" | "elbow";
+
+export type VerticalAlign = "top" | "middle" | "bottom";
 
 export interface BaseElement {
     id: string;

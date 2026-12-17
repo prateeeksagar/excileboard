@@ -157,11 +157,20 @@ export class ElementManager {
     serializedItems: Record<string, unknown>[],
     offsetX = 24,
     offsetY = 24,
+    commitToBoard = true,
   ): BaseElementManager[] {
     const idMap = new Map<string, string>();
+    const groupMap = new Map<string, string>();
     for (const item of serializedItems) {
       if (typeof item.id === "string") {
         idMap.set(item.id, nanoid());
+      }
+      if (Array.isArray(item.groupIds)) {
+        for (const gid of item.groupIds) {
+          if (typeof gid === "string" && !groupMap.has(gid)) {
+            groupMap.set(gid, nanoid());
+          }
+        }
       }
     }
 
@@ -174,6 +183,11 @@ export class ElementManager {
         id: nextId,
         locked: false,
       };
+      if (Array.isArray(raw.groupIds)) {
+        copy.groupIds = raw.groupIds
+          .filter((g): g is string => typeof g === "string")
+          .map((g) => groupMap.get(g) ?? g);
+      }
       if (copy.type === "arrow") {
         const sId = typeof copy.startBindingId === "string" ? copy.startBindingId : null;
         const eId = typeof copy.endBindingId === "string" ? copy.endBindingId : null;
@@ -182,7 +196,9 @@ export class ElementManager {
       }
       const el = ElementFactoryManager.fromJSON(copy);
       el.move(offsetX, offsetY);
-      this.add(el);
+      if (commitToBoard) {
+        this.add(el);
+      }
       cloned.push(el);
     }
     return cloned;
@@ -267,6 +283,87 @@ export class ElementManager {
       for (let i = 1; i < items.length - 1; i++) {
         items[i].el.move(0, cursor - items[i].b.y);
         cursor += items[i].b.height + gap;
+      }
+    }
+  }
+
+  flipElements(ids: string[], axis: "horizontal" | "vertical") {
+    const targets = ids
+      .map((id) => this.get(id))
+      .filter((el): el is BaseElementManager => Boolean(el && !el.locked));
+    if (targets.length === 0) return;
+
+    const boundsList = targets.map((el) => ({ el, b: el.getBounds() }));
+    const minX = Math.min(...boundsList.map((i) => i.b.x));
+    const maxX = Math.max(...boundsList.map((i) => i.b.x + i.b.width));
+    const minY = Math.min(...boundsList.map((i) => i.b.y));
+    const maxY = Math.max(...boundsList.map((i) => i.b.y + i.b.height));
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    for (const { el } of boundsList) {
+      if (el.type === "arrow" || el.type === "line") {
+        const lineLike = el as unknown as {
+          x1: number;
+          y1: number;
+          x2: number;
+          y2: number;
+          waypoints: Array<{ x: number; y: number }>;
+          setEndpoints: (x1: number, y1: number, x2: number, y2: number) => void;
+          setWaypoints: (pts: Array<{ x: number; y: number }>) => void;
+          startAnchor?: { x: number; y: number; side: string } | null;
+          endAnchor?: { x: number; y: number; side: string } | null;
+          curveOffset?: number | null;
+          elbowOffset?: number;
+        };
+        if (axis === "horizontal") {
+          lineLike.setWaypoints(
+            lineLike.waypoints.map((p) => ({ x: 2 * centerX - p.x, y: p.y })),
+          );
+          lineLike.setEndpoints(
+            2 * centerX - lineLike.x1,
+            lineLike.y1,
+            2 * centerX - lineLike.x2,
+            lineLike.y2,
+          );
+          if (typeof lineLike.curveOffset === "number") {
+            lineLike.curveOffset = -lineLike.curveOffset;
+          }
+          if (typeof lineLike.elbowOffset === "number" && lineLike.elbowOffset !== 0) {
+            lineLike.elbowOffset = -lineLike.elbowOffset;
+          }
+        } else {
+          lineLike.setWaypoints(
+            lineLike.waypoints.map((p) => ({ x: p.x, y: 2 * centerY - p.y })),
+          );
+          lineLike.setEndpoints(
+            lineLike.x1,
+            2 * centerY - lineLike.y1,
+            lineLike.x2,
+            2 * centerY - lineLike.y2,
+          );
+          if (typeof lineLike.curveOffset === "number") {
+            lineLike.curveOffset = -lineLike.curveOffset;
+          }
+          if (typeof lineLike.elbowOffset === "number" && lineLike.elbowOffset !== 0) {
+            lineLike.elbowOffset = -lineLike.elbowOffset;
+          }
+        }
+        continue;
+      }
+
+      if (axis === "horizontal") {
+        el.update({
+          x: 2 * centerX - (el.x + el.width),
+          angle: el.angle ? -el.angle : 0,
+          flipX: !el.flipX,
+        });
+      } else {
+        el.update({
+          y: 2 * centerY - (el.y + el.height),
+          angle: el.angle ? -el.angle : 0,
+          flipY: !el.flipY,
+        });
       }
     }
   }

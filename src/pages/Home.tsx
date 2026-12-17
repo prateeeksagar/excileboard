@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import RecentBoards from "@/components/Home/RecentBoards";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,10 @@ const Home = observer(function Home() {
   const navigate = useNavigate();
   const importInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    void rootStore.BoardListManager.ensureStarterPlayground();
+  }, [rootStore]);
+
   const handleCreate = async () => {
     const id = await rootStore.BoardManager.createBoard();
     navigate(`/board/${id}`);
@@ -29,13 +33,12 @@ const Home = observer(function Home() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      const id = await rootStore.BoardManager.importFromJSON(text);
+      const id = await rootStore.BoardManager.importFromFile(file);
       rootStore.toastManager.show("Imported board", "success");
       navigate(`/board/${id}`);
     } catch (err) {
-      console.error("Failed to import board JSON", err);
-      rootStore.toastManager.show("Invalid JSON board file", "info");
+      console.error("Failed to import board file", err);
+      rootStore.toastManager.show("No valid board or scene data found", "info");
     } finally {
       e.target.value = "";
     }
@@ -99,13 +102,13 @@ const Home = observer(function Home() {
           className="w-fit rounded-full px-4 cursor-pointer gap-2"
         >
           <Upload className="h-4 w-4" />
-          Import .json
+          Import Board / Scene
         </Button>
 
         <input
           ref={importInputRef}
           type="file"
-          accept=".json,application/json"
+          accept=".json,.excalidraw,.png,.svg,application/json,image/png,image/svg+xml"
           className="hidden"
           onChange={handleImportFile}
         />

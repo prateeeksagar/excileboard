@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/popover";
 import type { ColorPalette } from "../../types/style";
 import { getTransparentShadeClass, getTransparentShadeStyle } from "@/utils/style";
+import { Pipette } from "lucide-react";
 
 const InstantColorOptions = [
   "#1e1e1e",
@@ -75,6 +76,15 @@ const StrokeSelector = observer(function StrokeSelector() {
           ))}
         </div>
         <Separator orientation="vertical" />
+
+        <Button
+          variant={rootStore.toolManager.activeTool === "eyedropper" ? "default" : "outline"}
+          size="icon-sm"
+          title="Color Eyedropper (E)"
+          onClick={() => rootStore.toolManager.setActiveTool("eyedropper")}
+        >
+          <Pipette className="h-3 w-3" />
+        </Button>
 
         <Popover>
           <PopoverTrigger asChild>

@@ -13,6 +13,11 @@ import TextAlignSelector from "../tools/components/TextAlignSelector";
 import StickyColorSelector from "../tools/components/StickyColorSelector";
 import ArrowheadSelector from "../tools/components/ArrowheadSelector";
 import SelectionActionsPanel from "../tools/components/SelectionActionsPanel";
+import FillStyleSelector from "../tools/components/FillStyleSelector";
+import RoughnessSelector from "../tools/components/RoughnessSelector";
+import TableControls from "../tools/components/TableControls";
+import NumericInspector from "../tools/components/NumericInspector";
+import TextFormatSelector from "../tools/components/TextFormatSelector";
 
 const ToolControls = observer(function ToolControls() {
   const { rootStore } = useRootStore();
@@ -23,9 +28,11 @@ const ToolControls = observer(function ToolControls() {
   }
 
   return (
-    <ScrollArea className="w-52 max-h-[78vh] rounded-xl border bg-background/95 text-foreground backdrop-blur-md shadow-lg p-2">
+    <ScrollArea className="w-44 sm:w-52 max-h-[58vh] sm:max-h-[78vh] rounded-xl border bg-background/95 text-foreground backdrop-blur-md shadow-lg p-2">
       {sidebarAccess.showStroke && <StrokeSelector />}
       {sidebarAccess.showBackground && <BackgroundFillSelector />}
+      {sidebarAccess.showFillStyle && <FillStyleSelector />}
+      {sidebarAccess.showRoughness && <RoughnessSelector />}
       {sidebarAccess.showStickyColors && <StickyColorSelector />}
       {sidebarAccess.showStrokeWidth && <StrokWidthSelector />}
       {sidebarAccess.showStrokeStyle && <StrokeStyleSelector />}
@@ -34,6 +41,9 @@ const ToolControls = observer(function ToolControls() {
       {sidebarAccess.showFontSize && <FontSizeSelector />}
       {sidebarAccess.showFontFamily && <FontFamilySelector />}
       {sidebarAccess.showTextAlign && <TextAlignSelector />}
+      {sidebarAccess.showTextFormat && <TextFormatSelector />}
+      {sidebarAccess.showTableControls && <TableControls />}
+      {sidebarAccess.hasSelection && <NumericInspector />}
       {sidebarAccess.showOpacity && <OpacitySelector />}
       {sidebarAccess.hasSelection && <SelectionActionsPanel />}
     </ScrollArea>

@@ -16,15 +16,21 @@ import {
   ArrowUp,
   ArrowUpToLine,
   Copy,
+  FlipHorizontal2,
+  FlipVertical2,
+  Group,
   LayoutGrid,
   Lock,
+  Paintbrush,
+  PaintBucket,
   Trash2,
+  Ungroup,
   Unlock,
 } from "lucide-react";
 
 const SelectionActionsPanel = observer(function SelectionActionsPanel() {
   const { rootStore } = useRootStore();
-  const { selectionManager } = rootStore;
+  const { selectionManager, styleManager } = rootStore;
 
   if (!selectionManager.hasSelection) return null;
 
@@ -166,6 +172,72 @@ const SelectionActionsPanel = observer(function SelectionActionsPanel() {
             </Button>
           </div>
         </>
+      )}
+
+      <span className="text-xs font-medium text-muted-foreground mt-1">
+        Transform & Style
+      </span>
+      <div className="grid grid-cols-4 gap-1">
+        <Button
+          size="icon-sm"
+          variant="outline"
+          title="Flip Horizontal (Shift+H)"
+          onClick={() => selectionManager.flipSelected("horizontal")}
+        >
+          <FlipHorizontal2 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          title="Flip Vertical (Shift+V)"
+          onClick={() => selectionManager.flipSelected("vertical")}
+        >
+          <FlipVertical2 className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          title="Copy Style (Ctrl+Alt+C)"
+          onClick={() => styleManager.copyStyleFromSelected()}
+        >
+          <Paintbrush className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          disabled={!styleManager.copiedStyle}
+          title="Paste Style (Ctrl+Alt+V)"
+          onClick={() => styleManager.pasteStyleToSelected()}
+        >
+          <PaintBucket className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      {(selectionManager.canGroup || selectionManager.canUngroup) && (
+        <div className="grid grid-cols-2 gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!selectionManager.canGroup}
+            title="Group Selection (Ctrl+G)"
+            onClick={() => selectionManager.groupSelected()}
+            className="h-7 text-xs gap-1"
+          >
+            <Group className="h-3.5 w-3.5" />
+            Group
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!selectionManager.canUngroup}
+            title="Ungroup (Ctrl+Shift+G)"
+            onClick={() => selectionManager.ungroupSelected()}
+            className="h-7 text-xs gap-1"
+          >
+            <Ungroup className="h-3.5 w-3.5" />
+            Ungroup
+          </Button>
+        </div>
       )}
 
       <span className="text-xs font-medium text-muted-foreground mt-1">

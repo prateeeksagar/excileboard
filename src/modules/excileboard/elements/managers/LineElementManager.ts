@@ -8,6 +8,7 @@ export class LineElementManager extends BaseElementManager {
     y1: number;
     x2: number;
     y2: number;
+    waypoints: Array<{ x: number; y: number }> = [];
 
     constructor(x: number, y: number, width: number, height: number, style: ElementStyle = {}, id?: string) {
         super(x, y, width, height, style, id);
@@ -20,6 +21,7 @@ export class LineElementManager extends BaseElementManager {
             y1: observable,
             x2: observable,
             y2: observable,
+            waypoints: observable,
         });
     }
 
@@ -28,10 +30,25 @@ export class LineElementManager extends BaseElementManager {
         this.y1 = y1;
         this.x2 = x2;
         this.y2 = y2;
-        this.x = Math.min(x1, x2);
-        this.y = Math.min(y1, y2);
-        this.width = Math.abs(x2 - x1);
-        this.height = Math.abs(y2 - y1);
+        this.recalcBounds();
+    }
+
+    setWaypoints(points: Array<{ x: number; y: number }>) {
+        this.waypoints = points.map((p) => ({ x: p.x, y: p.y }));
+        this.recalcBounds();
+    }
+
+    private recalcBounds() {
+        const xs = [this.x1, this.x2, ...this.waypoints.map((p) => p.x)];
+        const ys = [this.y1, this.y2, ...this.waypoints.map((p) => p.y)];
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
+        const maxX = Math.max(...xs);
+        const maxY = Math.max(...ys);
+        this.x = minX;
+        this.y = minY;
+        this.width = maxX - minX;
+        this.height = maxY - minY;
     }
 
     setEnd(x: number, y: number) {
@@ -43,16 +60,20 @@ export class LineElementManager extends BaseElementManager {
         this.y1 += dy;
         this.x2 += dx;
         this.y2 += dy;
-        this.x = Math.min(this.x1, this.x2);
-        this.y = Math.min(this.y1, this.y2);
+        this.waypoints = this.waypoints.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+        this.recalcBounds();
     }
 
     override getBounds() {
+        const xs = [this.x1, this.x2, ...this.waypoints.map((p) => p.x)];
+        const ys = [this.y1, this.y2, ...this.waypoints.map((p) => p.y)];
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
         return {
-            x: Math.min(this.x1, this.x2),
-            y: Math.min(this.y1, this.y2),
-            width: Math.abs(this.x2 - this.x1),
-            height: Math.abs(this.y2 - this.y1),
+            x: minX,
+            y: minY,
+            width: Math.max(...xs) - minX,
+            height: Math.max(...ys) - minY,
         };
     }
 
@@ -63,6 +84,7 @@ export class LineElementManager extends BaseElementManager {
             y1: this.y1,
             x2: this.x2,
             y2: this.y2,
+            waypoints: this.waypoints.map((p) => ({ x: p.x, y: p.y })),
         };
     }
 }
